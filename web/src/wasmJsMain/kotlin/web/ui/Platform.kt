@@ -103,3 +103,17 @@ fun rememberPhotoPicker(onPhoto: (Photo) -> Unit): PhotoPicker {
     }
     return PhotoPicker(takePhoto = { pick(true) }, pickPhoto = { pick(false) })
 }
+
+// ------------------------------------------------------------------ in-app updates
+/** The PWA updates itself through its service worker – no update dialog in the browser. */
+const val SUPPORTS_APP_UPDATE = false
+
+class NeedsInstallPermission : Exception("NEEDS_INSTALL_PERMISSION")
+
+class UpdateInstaller(val install: suspend (url: String, size: Long, onProgress: (Float) -> Unit) -> Unit)
+
+@Composable
+fun rememberUpdateInstaller(): UpdateInstaller = remember { UpdateInstaller { _, _, _ -> } }
+
+@Composable
+fun rememberOpenUrl(): (String) -> Unit = remember { { url: String -> de.schnubbirunkel.barkeep.web.jsOpenUrl(url) } }

@@ -178,6 +178,7 @@ fun BarkeepApp(vm: AppViewModel, start: String = Routes.DISCOVER, nav: NavHostCo
                 SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = barSpace))
             }
         }
+        UpdateDialog(vm)
         if (!user.onboarded && start == Routes.DISCOVER) {
             AlertDialog(
                 onDismissRequest = { vm.setOnboarded() },

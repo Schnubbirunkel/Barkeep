@@ -1,10 +1,10 @@
-## Barkeep 1.6 – Schneller & viel mehr Zutaten
+## Barkeep 1.7 – Updates direkt in der App
 
 **Deutsch**
-- **Flüssige Suche auch mit allen Quellen:** Suchindex und Filter laufen jetzt im Hintergrund – die Tastatur reagiert sofort, Ergebnisse folgen nach Bruchteilen einer Sekunde. Auch „Für dich“, „Weil du … magst“, „Mixbar“ und „Ähnliche Drinks“ rechnen im Hintergrund.
-- **Zutatenkatalog von 191 auf 402 Einträge:** über 40 Sirupsorten (Waldmeister, Rhabarber, Lebkuchen, Salted Caramel …), viele Obstsorten und Kräuter, Liköre & Kräuterliköre (Sambuca, Ouzo, Pastis, Averna, Ramazzotti, Eierlikör, Kleiner Feigling, Berliner Luft …), Zimt-Whisky, Gewürzrum, Tennessee/Japan/Kanada-Whisky, Filler (Club-Mate, Root Beer, Pink Tonic …)
-- **Rund 280 Marken- und Alltagsnamen** werden gefunden und der passenden Zutat zugeordnet – „Fireball“, „Baileys“, „Kahlúa“, „Jack Daniel's“, „Malibu“, „Captain Morgan“, „St-Germain“ … (in der Liste als „Zimt-Whisky · Fireball“)
-- **Bessere Zuordnung** von Zutaten aus heruntergeladenen Sammlungen („London Dry Gin“ → Gin, „frisch gepresster Limettensaft“ → Limettensaft) – dadurch stimmt „Was kann ich mixen?“ auch für diese Rezepte
+- **In-App-Updates:** Barkeep prüft beim Start (höchstens zweimal am Tag) die GitHub-Releases. Gibt es eine neue Version, erscheint ein Hinweis mit den Neuerungen – „Jetzt aktualisieren“ lädt die APK und öffnet den Android-Installer. Bar, Favoriten und Rezepte bleiben erhalten.
+- Beim ersten Update fragt Android einmalig, ob Barkeep Apps installieren darf.
+- Einstellungen → Updates: automatische Prüfung an/aus, „Jetzt nach Updates suchen“
+- „Diese Version überspringen“ und Link zur Release-Seite im Update-Hinweis
 
 **English**
-- Search, For-you lists and Mixbar computed in the background – no more input lag with all sources on · ingredient catalog doubled to 402 (syrups, fruit, liqueurs, regional favourites) plus ~280 brand and common names · smarter matching of downloaded recipes' ingredients
+- In-app updates from GitHub Releases: automatic check on start (max. twice a day), release notes, one-tap download & install (data is kept); manual check and auto-check toggle in Settings

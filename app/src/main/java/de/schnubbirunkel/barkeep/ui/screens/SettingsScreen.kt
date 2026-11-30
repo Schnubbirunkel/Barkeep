@@ -145,6 +145,22 @@ fun SettingsScreen(vm: AppViewModel, nav: NavController) {
                 }
             }, modifier = Modifier.padding(horizontal = 8.dp)) { Text(stringResource(R.string.settings_import)) }
 
+            if (de.schnubbirunkel.barkeep.ui.SUPPORTS_APP_UPDATE) {
+                val upd by vm.update.collectAsState()
+                SectionTitle(stringResource(R.string.settings_updates))
+                SwitchRow(stringResource(R.string.update_auto), stringResource(R.string.update_auto_sub), s.autoUpdateCheck) { v -> vm.updateSettings { it.copy(autoUpdateCheck = v) } }
+                Row(Modifier.padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    TextButton(enabled = upd != de.schnubbirunkel.barkeep.ui.UpdateState.Checking, onClick = { vm.checkForUpdates(manual = true) }) {
+                        Text(stringResource(R.string.update_check))
+                    }
+                    when (val u = upd) {
+                        de.schnubbirunkel.barkeep.ui.UpdateState.Checking -> Text(stringResource(R.string.update_checking), style = MaterialTheme.typography.bodySmall)
+                        de.schnubbirunkel.barkeep.ui.UpdateState.UpToDate -> Text(stringResource(R.string.update_uptodate), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.secondary)
+                        is de.schnubbirunkel.barkeep.ui.UpdateState.Error -> Text(stringResource(R.string.update_error, u.message), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                        else -> {}
+                    }
+                }
+            }
             SectionTitle(stringResource(R.string.settings_about))
             Text(stringResource(R.string.about_text), style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(horizontal = 20.dp))
             Spacer(Modifier.height(6.dp))

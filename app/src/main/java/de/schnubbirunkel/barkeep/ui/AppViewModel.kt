@@ -46,6 +46,15 @@ sealed interface BarcodeState {
     data class Error(val message: String) : BarcodeState
 }
 
+sealed interface UpdateState {
+    data object Idle : UpdateState
+    data object Checking : UpdateState
+    data object UpToDate : UpdateState
+    /** [manual]: started from settings – show even if the user skipped this version */
+    data class Available(val release: de.schnubbirunkel.barkeep.data.ReleaseInfo, val manual: Boolean) : UpdateState
+    data class Error(val message: String) : UpdateState
+}
+
 sealed interface ScanState {
     data object Idle : ScanState
     data object Working : ScanState
@@ -440,5 +449,36 @@ class AppViewModel @JvmOverloads constructor(
             updateSettings { it.copy(autoDownloadTried = true) }
             downloadSource(SourceIds.COCKTAILDB, quiet = true)
         }
+    }
+
+    // ---------- app updates (GitHub Releases) ----------
+    private val _update = MutableStateFlow<UpdateState>(UpdateState.Idle)
+    val update: StateFlow<UpdateState> = _update.asStateFlow()
+
+    fun checkForUpdates(manual: Boolean) {
+        if (!SUPPORTS_APP_UPDATE || _update.value == UpdateState.Checking) return
+        _update.value = UpdateState.Checking
+        viewModelScope.launch {
+            try {
+                val r = de.schnubbirunkel.barkeep.data.Updater.latest()
+                updateSettings { it.copy(lastUpdateCheck = nowMillis()) }
+                _update.value = if (r.apkUrl != null && de.schnubbirunkel.barkeep.data.Updater.isNewer(r.version, de.schnubbirunkel.barkeep.BuildConfig.VERSION_NAME))
+                    UpdateState.Available(r, manual) else UpdateState.UpToDate
+            } catch (e: Exception) {
+                _update.value = if (manual) UpdateState.Error(e.message ?: "?") else UpdateState.Idle
+            }
+        }
+    }
+
+    fun skipUpdate(version: String) {
+        updateSettings { it.copy(skippedVersion = version) }
+        _update.value = UpdateState.Idle
+    }
+
+    fun dismissUpdate() { _update.value = UpdateState.Idle }
+
+    init {
+        val st = user.value.settings
+        if (autoDownload && SUPPORTS_APP_UPDATE && st.autoUpdateCheck && nowMillis() - st.lastUpdateCheck > 12 * 3600_000L) checkForUpdates(manual = false)
     }
 }

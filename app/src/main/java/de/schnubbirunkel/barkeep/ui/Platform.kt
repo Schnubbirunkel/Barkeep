@@ -142,3 +142,71 @@ private fun loadBitmap(ctx: Context, uri: Uri, maxSide: Int = 1600): Bitmap? = r
     while (maxOf(bounds.outWidth, bounds.outHeight) / sample > maxSide) sample *= 2
     ctx.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = sample }) }
 }.getOrNull()
+
+// ------------------------------------------------------------------ in-app updates
+/** Android installs updates itself; the web version is updated by its service worker. */
+const val SUPPORTS_APP_UPDATE = true
+
+class NeedsInstallPermission : Exception("NEEDS_INSTALL_PERMISSION")
+
+class UpdateInstaller(val install: suspend (url: String, size: Long, onProgress: (Float) -> Unit) -> Unit)
+
+/** Downloads the APK into the cache and hands it to the system installer (data stays, same signature). */
+@Composable
+fun rememberUpdateInstaller(): UpdateInstaller {
+    val ctx = LocalContext.current
+    return remember(ctx) {
+        UpdateInstaller { url, size, onProgress ->
+            val dir = File(ctx.cacheDir, "updates").apply { mkdirs() }
+            val apk = File(dir, "Barkeep-update.apk")
+            if (!(apk.exists() && size > 0 && apk.length() == size)) {
+                withContext(Dispatchers.IO) {
+                    val tmp = File(dir, "download.tmp")
+                    val c = (java.net.URL(url).openConnection() as java.net.HttpURLConnection).apply {
+                        instanceFollowRedirects = true; connectTimeout = 15000; readTimeout = 60000
+                        setRequestProperty("User-Agent", "Barkeep-Android")
+                    }
+                    try {
+                        if (c.responseCode !in 200..299) throw IllegalStateException("HTTP ${c.responseCode}")
+                        val total = c.contentLengthLong.takeIf { it > 0 } ?: size
+                        c.inputStream.use { input ->
+                            tmp.outputStream().use { out ->
+                                val buf = ByteArray(64 * 1024)
+                                var done = 0L
+                                while (true) {
+                                    val n = input.read(buf)
+                                    if (n < 0) break
+                                    out.write(buf, 0, n)
+                                    done += n
+                                    if (total > 0) withContext(Dispatchers.Main) { onProgress((done.toFloat() / total).coerceAtMost(1f)) }
+                                }
+                            }
+                        }
+                    } finally { c.disconnect() }
+                    apk.delete()
+                    tmp.renameTo(apk)
+                }
+            }
+            onProgress(1f)
+            if (android.os.Build.VERSION.SDK_INT >= 26 && !ctx.packageManager.canRequestPackageInstalls()) {
+                ctx.startActivity(
+                    Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + ctx.packageName))
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                )
+                throw NeedsInstallPermission()
+            }
+            val uri = FileProvider.getUriForFile(ctx, ctx.packageName + ".files", apk)
+            ctx.startActivity(
+                Intent(Intent.ACTION_VIEW).setDataAndType(uri, "application/vnd.android.package-archive")
+                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+            )
+        }
+    }
+}
+
+/** Opens a web page (e.g. the release page). */
+@Composable
+fun rememberOpenUrl(): (String) -> Unit {
+    val ctx = LocalContext.current
+    return remember(ctx) { { url: String -> ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } }
+}

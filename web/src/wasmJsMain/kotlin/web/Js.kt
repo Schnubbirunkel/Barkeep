@@ -63,3 +63,5 @@ internal fun jsString(s: JsAny?): String? = js("(s == null ? null : String(s))")
 // ---------- barcode ----------
 /** Resolves to the scanned code, "" when cancelled, or rejects when no camera is available. */
 internal fun jsScanBarcode(): Promise<JsAny?> = js("window.barkeepScanBarcode()")
+
+internal fun jsOpenUrl(url: String) { js("window.open(url, '_blank', 'noopener')") }

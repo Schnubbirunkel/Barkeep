@@ -89,6 +89,11 @@ data class Settings(
     /** citrus, mint, coral, lavender */
     val accent: String = "citrus",
     val autoDownloadTried: Boolean = false,
+    /** Look for app updates on start (at most every 12 h). */
+    val autoUpdateCheck: Boolean = true,
+    val lastUpdateCheck: Long = 0,
+    /** Version the user chose to skip in the update dialog. */
+    val skippedVersion: String = "",
     /** Downloaded sources the user switched on (see SourceIds). */
     val sources: Set<String> = emptySet(),
 )
