@@ -39,10 +39,25 @@ jobs:
           fi
 
       - name: Unit tests & screenshots
-        run: gradle :app:recordRoborazziDebug --stacktrace
+        run: |
+          set -o pipefail
+          gradle :app:recordRoborazziDebug --stacktrace 2>&1 | tee build-log.txt
 
       - name: Build release APK
-        run: gradle :app:assembleRelease -PversionName=${{ steps.v.outputs.name }} -PversionCode=${{ github.run_number }} --stacktrace
+        run: |
+          set -o pipefail
+          gradle :app:assembleRelease -PversionName=${{ steps.v.outputs.name }} -PversionCode=${{ github.run_number }} --stacktrace 2>&1 | tee -a build-log.txt
+
+      - name: Publish build log on failure
+        if: failure() && github.ref == 'refs/heads/main'
+        run: |
+          mkdir -p /tmp/log && grep -E "^e: |error:|FAILED|Exception|Caused by|What went wrong" -A3 build-log.txt | head -300 > /tmp/log/errors.txt || true
+          tail -200 build-log.txt > /tmp/log/tail.txt || true
+          find app/build/test-results -name "*.xml" -exec grep -l "<failure" {} \; 2>/dev/null | head -5 | xargs -r -I{} sh -c 'grep -A15 "<failure" "{}" | head -60' > /tmp/log/test-failures.txt || true
+          cd /tmp/log && git init -q && git checkout -q -b ci-logs
+          git config user.name "github-actions[bot]" && git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add . && git commit -qm "build log ${{ github.sha }}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ci-logs
 
       - name: Collect
         run: |
