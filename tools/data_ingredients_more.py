@@ -297,5 +297,16 @@ BRANDS = {
     "figs": "fig", "pomegranate seeds": "pomegranate", "red currants": "redcurrants", "amarena": "luxardo_cherries",
     "brandied cherries": "luxardo_cherries", "maraschino cherries": "maraschino_cherries", "chilli": "chili", "chile": "chili",
     "cilantro": "coriander", "sage leaves": "sage", "lemongrass stalk": "lemongrass", "vanilla pod": "vanilla_bean",
-    "aperitif": "aperitivo_select", "honey whiskey": "honey_whiskey", "cinnamon whiskey": "cinnamon_whisky",
+    "aperitif": "aperitivo_select",
+    # spellings seen in the community collection
+    "grenadine syrup": "grenadine", "peach liqueur": "peach_schnapps", "creme de peche": "peach_schnapps", "crème de pêche": "peach_schnapps",
+    "pear eau de vie": "williams", "poire williams": "williams", "cherry eau de vie": "kirsch", "pimento dram": "allspice_dram",
+    "punt e mes": "sweet_vermouth", "dubonnet": "sweet_vermouth", "dubonnet rouge": "sweet_vermouth", "mandarine napoleon": "orange_curacao",
+    "single cream": "cream", "double cream": "cream", "whipping cream": "cream", "half-and-half": "half_and_half",
+    "pedro ximenez sherry": "cream_sherry", "islay single malt": "islay_scotch", "islay single malt scotch whisky": "islay_scotch",
+    "peated whisky": "islay_scotch", "golden rum": "aged_rum", "orange liqueur": "triple_sec", "apricot liqueur": "apricot_brandy",
+    "aromatic bitters": "angostura", "vanilla sugar syrup": "vanilla_syrup", "honey water": "honey_syrup", "light rum": "white_rum",
+    "pasteurised egg white": "egg_white", "pasteurized egg white": "egg_white", "egg yolk": "egg_yolk", "sugar syrup": "simple_syrup",
+    "giffard grenadine syrup": "grenadine", "lime cordial": "lime_cordial", "elderflower liqueur": "elderflower_liqueur",
+    "cherry brandy liqueur": "cherry_heering", "raspberry eau de vie": "raspberry_liqueur", "rose syrup": "rose_syrup", "honey whiskey": "honey_whiskey", "cinnamon whiskey": "cinnamon_whisky",
 }

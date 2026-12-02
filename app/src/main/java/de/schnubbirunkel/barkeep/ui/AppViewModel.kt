@@ -145,7 +145,7 @@ class AppViewModel @JvmOverloads constructor(
                 else downloads.downloadCommunity(progress)
                 val list = withContext(Dispatchers.IO) { downloads.load(id) }
                 sourceData.value = sourceData.value + (id to list)
-                updateSettings { it.copy(sources = it.sources + id) }
+                updateSettings { it.copy(sources = it.sources + id, communityFormat = if (id == SourceIds.COMMUNITY) 2 else it.communityFormat) }
                 if (!quiet) _downloadMessage.value = "OK:$n"
             } catch (e: Exception) {
                 if (!quiet) _downloadMessage.value = "ERR:" + (e.message ?: e::class.simpleName.orEmpty())
@@ -591,5 +591,11 @@ class AppViewModel @JvmOverloads constructor(
         }
         suspend fun fromWikipedia(): String? = de.schnubbirunkel.barkeep.data.ProductImages.wikipediaPhoto(c)?.let { cutFrom(listOf(it), id) }
         return if (fresh) fromWikipedia() ?: fromProducts() else fromProducts() ?: fromWikipedia()
+    }
+
+    init {
+        // 1.12: community recipes now use the real ingredient column – refresh an older download once.
+        val st = user.value.settings
+        if (autoDownload && SourceIds.COMMUNITY in st.sources && st.communityFormat < 2) downloadSource(SourceIds.COMMUNITY, quiet = true)
     }
 }

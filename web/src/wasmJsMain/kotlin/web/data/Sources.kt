@@ -76,7 +76,7 @@ class DownloadedSources(@Suppress("UNUSED_PARAMETER") context: Any?, private val
         val out = ArrayList<Recipe>()
         rows.drop(1).forEachIndexed { index, fields ->
             val row = header.indices.associate { i -> header[i] to fields.getOrElse(i) { "" } }
-            Community.parseMap(row, index)?.let { out += Enrich.apply(it, catalog) }
+            Community.parseMap(row, index, catalog)?.let { out += Enrich.apply(it, catalog) }
             if (index % 500 == 0) { progress(0.6f + 0.39f * index / rows.size); yield() }
         }
         progress(1f)
@@ -106,7 +106,7 @@ class DownloadedSources(@Suppress("UNUSED_PARAMETER") context: Any?, private val
             if (rows.isEmpty()) break
             rows.forEachIndexed { i, el ->
                 val row = (el as? JsonObject)?.get("row") as? JsonObject ?: return@forEachIndexed
-                Community.parse(row, offset + i)?.let { out += Enrich.apply(it, catalog) }
+                Community.parse(row, offset + i, catalog)?.let { out += Enrich.apply(it, catalog) }
             }
             offset += rows.size
             progress((offset.toFloat() / total).coerceAtMost(1f))

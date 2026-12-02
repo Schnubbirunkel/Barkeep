@@ -57,6 +57,21 @@ class LogicTest {
         assertNull(img.forIngredient("woodruff_syrup"))
     }
 
+    @Test fun communityUsesRealIngredients() {
+        val file = de.schnubbirunkel.barkeep.data.AppJson.decodeFromString(
+            de.schnubbirunkel.barkeep.data.CatalogFile.serializer(), java.io.File("src/main/assets/ingredients.json").readText())
+        val c = de.schnubbirunkel.barkeep.data.Catalog(file)
+        val row = kotlinx.serialization.json.buildJsonObject {
+            put("title", kotlinx.serialization.json.JsonPrimitive("Blackthorn (English)"))
+            put("ingredients", kotlinx.serialization.json.JsonPrimitive("[['4.5 cl', 'Rutte Sloe Gin'], ['3 cl', 'Rutte Dry Gin'], ['2.25 cl', 'Martini Rosso sweet vermouth'], ['3 dash', 'Orange Bitters by Angostura'], ['1.5 cl', 'Chilled water (omit if using wet ice)']]"))
+            put("raw_ingredients", kotlinx.serialization.json.JsonPrimitive("[['4.5 cl', 'gin'], ['3 cl', 'gin'], ['2.25 cl', 'red vermouth'], ['3 dash', 'angostura'], ['1.5 cl', 'chilled water']]"))
+        }
+        val r = de.schnubbirunkel.barkeep.data.Community.parse(row, 0, c)!!
+        assertEquals(listOf("sloe_gin", "gin", "sweet_vermouth", "orange_bitters", "water"), r.ingredients.map { c.idOf(it) })
+        assertEquals("grenadine", c.resolve("Giffard Grenadine syrup"))
+        assertEquals("peach_schnapps", c.resolve("peach liqueur"))
+    }
+
     @Test fun pyPairs() {
         val p = DownloadedSources.parsePyPairs("[['4.5 cl', 'gin'], ['2 dash', \"peychaud's\"]]")
         assertEquals(listOf("4.5 cl" to "gin", "2 dash" to "peychaud's"), p)

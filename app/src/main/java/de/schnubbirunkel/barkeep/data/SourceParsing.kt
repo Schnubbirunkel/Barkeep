@@ -21,19 +21,34 @@ object Community {
     fun parsePyPairs(s: String): List<Pair<String, String>> =
         pairRegex.findAll(s).map { it.groupValues[2] to it.groupValues[4] }.filter { it.second.isNotBlank() }.toList()
 
-    fun parseMap(row: Map<String, String>, index: Int): Recipe? {
+    fun parseMap(row: Map<String, String>, index: Int, catalog: Catalog? = null): Recipe? {
         val o = kotlinx.serialization.json.buildJsonObject {
             row.forEach { (k, v) -> put(k, kotlinx.serialization.json.JsonPrimitive(v)) }
         }
-        return parse(o, index)
+        return parse(o, index, catalog)
     }
 
-    private fun JsonObject.s(k: String) = (this[k] as? JsonPrimitive)?.contentOrNull?.trim().orEmpty()
+    /** Text of a field; list fields (datasets-server JSON) come back as their JSON text. */
+    private fun JsonObject.s(k: String): String = when (val v = this[k]) {
+        is JsonPrimitive -> v.contentOrNull?.trim().orEmpty()
+        null -> ""
+        else -> v.toString()
+    }
 
-    fun parse(row: JsonObject, index: Int): Recipe? {
+    fun parse(row: JsonObject, index: Int, catalog: Catalog? = null): Recipe? {
         val title = row.s("title").ifEmpty { return null }
-        val ings = parsePyPairs(row.s("raw_ingredients")).map { (measure, name) ->
-            CocktailDb.parseMeasure(name.replaceFirstChar { it.uppercase() }, measure)
+        // "ingredients" has the real products ("Rutte Sloe Gin", "Martini Rosso sweet vermouth");
+        // "raw_ingredients" is a lossy simplification of it ("gin", "red vermouth") – only a fallback.
+        val real = parsePyPairs(row.s("ingredients"))
+        val raw = parsePyPairs(row.s("raw_ingredients"))
+        val list = real.ifEmpty { raw }
+        val ings = list.mapIndexed { i, (measure, name) ->
+            val parsed = CocktailDb.parseMeasure(name.replaceFirstChar { it.uppercase() }, measure)
+            if (catalog == null) parsed
+            else {
+                val key = catalog.resolve(name) ?: raw.getOrNull(i)?.takeIf { real.size == raw.size }?.let { catalog.resolve(it.second) }
+                if (key != null) parsed.copy(key = key, name = null) else parsed
+            }
         }
         if (ings.isEmpty()) return null
         val steps = CocktailDb.splitSteps(row.s("recipe"))

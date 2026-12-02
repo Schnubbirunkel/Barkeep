@@ -1,15 +1,9 @@
-## Barkeep 1.11.2 – Echte Produktbilder, freigestellt
-
-**1.11.2:** Einstellungen → Bilder → „Bilder neu suchen“. Fehlgeschlagene Suchen (kein Internet, Freistell-Modul noch nicht geladen) werden nicht mehr als „nichts gefunden“ gespeichert, sondern beim nächsten Anzeigen erneut versucht. / “Search pictures again” in Settings; failed searches are retried instead of being stored as “nothing found”.
-
-**1.11.1:** „Speichern“ steht in den Flaschen-Dialogen jetzt oben – auch bei langer Bildauswahl immer erreichbar. / Save button moved to the top of the bottle dialogs.
+## Barkeep 1.12 – Richtige Zutaten in der Community-Sammlung
 
 **Deutsch**
-- **Echte Bilder statt Symbole:** Für Flaschen und Zutaten sucht Barkeep jetzt echte Produktfotos und **stellt sie direkt auf dem Handy frei** (Google ML Kit, offline, ohne Schlüssel) – sie liegen dann wie die TheCocktailDB-Freisteller ohne Hintergrund auf den Glas-Kacheln.
-- **Flaschen:** nur Treffer mit passender Marke **und** passender Zutatenart (kein „erstbestes Ergebnis“). Selbst gewählte Produktfotos werden ebenfalls freigestellt.
-- **Zutaten ohne Marke** (z. B. Waldmeistersirup, Rhabarber, Limette): typisches Produktfoto bzw. bei Obst & Kräutern das Wikipedia-Foto – freigestellt.
-- Fertige Freisteller von TheCocktailDB haben weiter Vorrang; 3D-Symbole nur noch, wenn wirklich nichts Passendes gefunden wird.
-- Die Suche läuft im Hintergrund nacheinander (Open Food Facts erlaubt nur wenige Anfragen pro Minute) und wird gespeichert.
+- **Community-Rezepte mit den echten Zutaten:** Der Datensatz enthält neben der Originalliste eine stark vereinfachte Zutatenliste (z. B. „Sloe Gin“ und „Dry Gin“ → zweimal „gin“, „Orangenbitter“ → „Angostura“). Barkeep liest jetzt die Originalliste und ordnet sie über den eigenen Katalog zu – inklusive Marken („Martini Rosso“ → Roter Wermut, „De Kuyper Triple Sec“ → Triple Sec). Die vereinfachte Liste dient nur noch als Rückfall.
+- Eine bereits geladene Community-Sammlung wird beim ersten Start automatisch neu eingelesen.
+- Bessere Zuordnung einiger Zutaten (Grenadinesirup, Pfirsichlikör, Birnenbrand, Piment-Likör, Punt e Mes, Sahne …).
 
 **English**
-- Real product pictures with the background removed on the device (ML Kit) for bottles (brand + kind must match) and unbranded ingredients (product photo or Wikipedia photo); TheCocktailDB cut-outs still preferred, emoji only as last resort
+- Community recipes now use the dataset's real ingredient list (the simplified one turned e.g. sloe gin and orange bitters into “gin” and “angostura”), matched through Barkeep's catalog incl. brands; existing downloads are refreshed automatically

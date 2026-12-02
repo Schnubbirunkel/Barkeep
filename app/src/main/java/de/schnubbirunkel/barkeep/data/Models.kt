@@ -91,6 +91,8 @@ data class Settings(
     val autoDownloadTried: Boolean = false,
     /** Look for app updates on start (at most every 12 h). */
     val autoUpdateCheck: Boolean = true,
+    /** 2 = community collection parsed from the real ingredient column. */
+    val communityFormat: Int = 0,
     /** "My bar" shown as grid instead of list. */
     val barGrid: Boolean = false,
     val lastUpdateCheck: Long = 0,

@@ -84,7 +84,7 @@ class DownloadedSources(context: Context, private val catalog: Catalog) {
                 val h = header
                 if (h == null) { header = fields.map { it.trim().lowercase() }; return@records }
                 val row = h.indices.associate { i -> h[i] to fields.getOrElse(i) { "" } }
-                Community.parseMap(row, index++)?.let { out += Enrich.apply(it, catalog) }
+                Community.parseMap(row, index++, catalog)?.let { out += Enrich.apply(it, catalog) }
                 if (counting.count - lastReport > 200_000) {
                     lastReport = counting.count
                     progress((counting.count.toFloat() / total).coerceAtMost(0.99f))
@@ -116,7 +116,7 @@ class DownloadedSources(context: Context, private val catalog: Catalog) {
             if (rows.isEmpty()) break
             rows.forEachIndexed { i, el ->
                 val row = (el as? JsonObject)?.get("row") as? JsonObject ?: return@forEachIndexed
-                Community.parse(row, offset + i)?.let { out += Enrich.apply(it, catalog) }
+                Community.parse(row, offset + i, catalog)?.let { out += Enrich.apply(it, catalog) }
             }
             offset += rows.size
             progress((offset.toFloat() / total).coerceAtMost(1f))
