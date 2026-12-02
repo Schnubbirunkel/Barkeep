@@ -434,29 +434,46 @@ private fun CutoutOrArt(urls: List<String>, category: String, modifier: Modifier
     }
 }
 
-/** Picture of an ingredient: TheCocktailDB cut-out (exact match), else a Fluent 3D emoji, else a drawing. */
+/**
+ * Picture of an ingredient: TheCocktailDB cut-out (exact match), else a real photo with its
+ * background removed on the device; while that is being made the drawing shows, the 3D emoji
+ * only if really nothing suitable exists.
+ */
 @Composable
 fun IngredientImage(vm: AppViewModel, key: String, modifier: Modifier = Modifier, corner: Dp = 14.dp) {
     val images by vm.images.collectAsState()
-    val urls = remember(key, images) { listOfNotNull(images.forIngredient(key), de.schnubbirunkel.barkeep.data.EmojiArt.forKey(key, vm.catalog)) }
+    val user by vm.user.collectAsState()
+    val cdb = images.forIngredient(key)
+    val cut = user.cutouts["ing:$key"]
+    if (cdb == null && cut == null) LaunchedEffect(key) { vm.requestCutout("ing:$key") }
+    val urls = remember(key, cdb, cut) {
+        when {
+            cdb != null -> listOf(cdb)
+            !cut.isNullOrEmpty() -> listOf(cut)
+            cut == "" || !SUPPORTS_CUTOUTS -> listOf(de.schnubbirunkel.barkeep.data.EmojiArt.forKey(key, vm.catalog))
+            else -> emptyList() // pending: drawing
+        }
+    }
     CutoutOrArt(urls, vm.catalog.category(key), modifier, corner)
 }
 
-/** Bottle picture: a photo the user picked, else the brand's cut-out, else the ingredient's. */
+/** Bottle picture: its cut-out (brand from TheCocktailDB or own photo with background removed), else the ingredient's. */
 @Composable
 fun BottleImage(vm: AppViewModel, bottle: de.schnubbirunkel.barkeep.data.Bottle, modifier: Modifier = Modifier, corner: Dp = 14.dp) {
     val images by vm.images.collectAsState()
+    val user by vm.user.collectAsState()
+    val cut = user.cutouts["bottle:${bottle.id}"]
     val own = bottle.imageUrl?.takeIf { it.isNotBlank() }
-    if (own != null && !de.schnubbirunkel.barkeep.data.ProductImages.isCutout(own)) {
-        // chosen product photo: framed on white so it reads like a product card
-        Box(modifier.clip(RoundedCornerShape(corner)).background(Color.White), contentAlignment = Alignment.Center) {
+    val brand = images.forBrand(bottle.brand, bottle.name, bottle.ingredientId)
+    if (cut == null && (own != null && !de.schnubbirunkel.barkeep.data.ProductImages.isCutout(own) || brand == null))
+        LaunchedEffect(bottle.id, own) { vm.requestCutout("bottle:${bottle.id}") }
+    when {
+        !cut.isNullOrEmpty() -> CutoutOrArt(listOf(cut), vm.catalog.category(bottle.ingredientId), modifier, corner)
+        own != null && de.schnubbirunkel.barkeep.data.ProductImages.isCutout(own) -> CutoutOrArt(listOf(own), vm.catalog.category(bottle.ingredientId), modifier, corner)
+        brand != null -> CutoutOrArt(listOf(brand), vm.catalog.category(bottle.ingredientId), modifier, corner)
+        own != null -> Box(modifier.clip(RoundedCornerShape(corner)).background(Color.White), contentAlignment = Alignment.Center) {
             AsyncImage(own, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
         }
-    } else {
-        val urls = remember(bottle, images) {
-            listOfNotNull(own ?: images.forBrand(bottle.brand, bottle.name, bottle.ingredientId) ?: images.forIngredient(bottle.ingredientId),
-                de.schnubbirunkel.barkeep.data.EmojiArt.forKey(bottle.ingredientId, vm.catalog))
-        }
-        CutoutOrArt(urls, vm.catalog.category(bottle.ingredientId), modifier, corner)
+        else -> IngredientImage(vm, bottle.ingredientId, modifier, corner)
     }
 }

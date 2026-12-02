@@ -54,6 +54,6 @@
         <!-- Download the barcode scanner module together with the app -->
         <meta-data
             android:name="com.google.mlkit.vision.DEPENDENCIES"
-            android:value="barcode_ui" />
+            android:value="barcode_ui,subject_segment" />
     </application>
 </manifest>

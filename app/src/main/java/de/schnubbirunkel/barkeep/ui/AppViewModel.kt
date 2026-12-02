@@ -64,7 +64,7 @@ sealed interface ScanState {
 }
 
 class AppViewModel @JvmOverloads constructor(
-    app: Application,
+    private val app: Application,
     storeFile: String = "user.json",
     private val autoDownload: Boolean = true,
 ) : AndroidViewModel(app) {
@@ -296,7 +296,13 @@ class AppViewModel @JvmOverloads constructor(
             )
         }
 
-    fun updateBottle(b: Bottle) = store.update { u -> u.copy(bottles = u.bottles.map { if (it.id == b.id) b else it }) }
+    fun updateBottle(b: Bottle) = store.update { u ->
+        val old = u.bottles.firstOrNull { it.id == b.id }
+        // a new picture means a new cut-out
+        val cut = if (old != null && old.imageUrl != b.imageUrl) u.cutouts - ("bottle:" + b.id) else u.cutouts
+        if (old != null && old.imageUrl != b.imageUrl) cutoutQueued.remove("bottle:" + b.id)
+        u.copy(bottles = u.bottles.map { if (it.id == b.id) b else it }, cutouts = cut)
+    }
     fun removeBottle(id: Long) = store.update { u -> u.copy(bottles = u.bottles.filter { it.id != id }) }
 
     /** Marks the bottle empty, removes it and puts a refill on the shopping list. */
@@ -503,5 +509,73 @@ class AppViewModel @JvmOverloads constructor(
             runCatching { de.schnubbirunkel.barkeep.data.ProductImages.loadNames(user.value.settings.cocktailDbKey) }
                 .onSuccess { names -> if (names.isNotEmpty()) store.update { it.copy(cutoutNames = names) } }
         }
+    }
+
+    // ---------- real product pictures, background removed on the device ----------
+    private val cutoutQueue = kotlinx.coroutines.channels.Channel<String>(kotlinx.coroutines.channels.Channel.UNLIMITED)
+    private val cutoutQueued = HashSet<String>()
+    private var lastProductSearch = 0L
+
+    /** Asks for a cut-out of "ing:<key>" or "bottle:<id>" (once; result is stored in the user data). */
+    fun requestCutout(id: String) {
+        if (!SUPPORTS_CUTOUTS || !autoDownload || id in user.value.cutouts || !cutoutQueued.add(id)) return
+        cutoutQueue.trySend(id)
+    }
+
+    init {
+        if (SUPPORTS_CUTOUTS && autoDownload) viewModelScope.launch {
+            for (id in cutoutQueue) {
+                val result = runCatching { findCutout(id) }.getOrNull()
+                if (result != null || id !in user.value.cutouts) store.update { it.copy(cutouts = it.cutouts + (id to (result ?: ""))) }
+            }
+        }
+    }
+
+    /** Open Food Facts allows ~10 searches a minute: keep at least 7 s between them. */
+    private suspend fun throttledProductSearch(q: String): List<de.schnubbirunkel.barkeep.data.ProductInfo> {
+        val wait = lastProductSearch + 7000 - nowMillis()
+        if (wait > 0) delay(wait)
+        lastProductSearch = nowMillis()
+        return runCatching { barcodeLookup.search(q, 20) }.getOrDefault(emptyList())
+    }
+
+    private fun tokens(s: String) = Catalog.spelling(Catalog.norm(s)).split(' ', '-', '\'').filter { it.length > 2 }
+
+    private suspend fun cutFrom(urls: List<String?>, id: String): String? {
+        for (u in urls.filterNotNull().distinct().take(3)) createCutout(app, u, id)?.let { return it }
+        return null
+    }
+
+    private suspend fun findCutout(id: String): String? {
+        if (id.startsWith("bottle:")) {
+            val b = user.value.bottles.firstOrNull { "bottle:" + it.id == id } ?: return null
+            val own = b.imageUrl?.takeIf { it.isNotBlank() && !de.schnubbirunkel.barkeep.data.ProductImages.isCutout(it) }
+            if (own != null) return cutFrom(listOf(own.replace(".200.jpg", ".400.jpg"), own), id)
+            if (images.value.forBrand(b.brand, b.name, b.ingredientId) != null) return null
+            val brandWords = tokens(b.brand.ifBlank { b.name })
+            if (brandWords.isEmpty()) return null
+            val found = throttledProductSearch(listOf(b.brand, b.name).filter { it.isNotBlank() }.distinct().joinToString(" "))
+            // only the right brand AND the right kind of drink – never just the first hit
+            val good = found.filter { p ->
+                val pw = tokens(p.brand + " " + p.name)
+                brandWords.all { it in pw } && (p.ingredientId == null || p.ingredientId == b.ingredientId)
+            }.sortedBy { if (it.ingredientId == b.ingredientId) 0 else 1 }
+            return cutFrom(good.map { it.imageLarge ?: it.imageUrl }, id)
+        }
+        val key = id.removePrefix("ing:")
+        if (images.value.forIngredient(key) != null) return null
+        val c = catalog.get(key) ?: return null
+        val fresh = c.category in setOf("fruit", "other", "dairy")
+        suspend fun fromProducts(): String? {
+            for (q in listOf(c.de, c.en).map { it.replace(Regex("\\(.*?\\)"), "").trim() }.distinct()) {
+                val words = tokens(q)
+                val found = throttledProductSearch(q)
+                val good = found.filter { p -> p.ingredientId == key || (p.ingredientId == null && words.all { it in tokens(p.brand + " " + p.name) }) }
+                cutFrom(good.map { it.imageLarge ?: it.imageUrl }, id)?.let { return it }
+            }
+            return null
+        }
+        suspend fun fromWikipedia(): String? = de.schnubbirunkel.barkeep.data.ProductImages.wikipediaPhoto(c)?.let { cutFrom(listOf(it), id) }
+        return if (fresh) fromWikipedia() ?: fromProducts() else fromProducts() ?: fromWikipedia()
     }
 }

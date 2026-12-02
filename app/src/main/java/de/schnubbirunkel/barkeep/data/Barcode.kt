@@ -15,6 +15,8 @@ data class ProductInfo(
     val imageUrl: String?,
     /** Best guess for the catalog ingredient, null if unknown. */
     val ingredientId: String?,
+    /** Bigger front picture (for cutting out the bottle). */
+    val imageLarge: String? = null,
 )
 
 /** Product lookup via Open Food Facts (open database, ODbL). */
@@ -61,7 +63,8 @@ class BarcodeLookup(private val catalog: Catalog) {
             val brand = s("brands").split(',').firstOrNull()?.trim().orEmpty()
             if (name.isEmpty() && brand.isEmpty()) return@mapNotNull null
             val cats = (p["categories_tags"] as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull } ?: emptyList()
-            ProductInfo(s("code"), name.ifEmpty { brand }, brand, cats, parseQuantity(s("quantity")), img, guess(cats, "$name $brand"))
+            ProductInfo(s("code"), name.ifEmpty { brand }, brand, cats, parseQuantity(s("quantity")), img, guess(cats, "$name $brand"),
+                s("image_front_url").ifEmpty { null })
         }.distinctBy { it.imageUrl }
     }
 

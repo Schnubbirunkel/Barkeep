@@ -96,6 +96,21 @@ class ProductImages(names: List<String>, private val catalog: Catalog) {
         private fun strip(s: String) = s.replace(Regex("\\(.*?\\)"), " ").trim()
         private fun norm(s: String) = Catalog.spelling(Catalog.norm(s)).replace(Regex("[^a-z0-9 ]"), "").replace(Regex("\\s+"), " ").trim()
 
+        /** Wikipedia lead photo of an ingredient (to be cut out) – English article first, then German. */
+        suspend fun wikipediaPhoto(c: CatalogIngredient): String? {
+            for ((lang, t) in listOf("en" to c.en, "de" to c.de)) {
+                val title = t.replace(Regex("\\(.*?\\)"), "").trim().replace(' ', '_')
+                val res = runCatching { Http.get("https://$lang.wikipedia.org/api/rest_v1/page/summary/${urlEncode(title)}", timeoutMs = 10000) }.getOrNull() ?: continue
+                if (!res.ok) continue
+                val o = runCatching { AppJson.parseToJsonElement(res.body).jsonObject }.getOrNull() ?: continue
+                if ((o["type"] as? JsonPrimitive)?.contentOrNull == "disambiguation") continue
+                val img = ((o["originalimage"] as? JsonObject)?.get("source") as? JsonPrimitive)?.contentOrNull
+                    ?: ((o["thumbnail"] as? JsonObject)?.get("source") as? JsonPrimitive)?.contentOrNull
+                if (!img.isNullOrBlank() && !img.endsWith(".svg", true)) return img
+            }
+            return null
+        }
+
         fun url(name: String) = "https://www.thecocktaildb.com/images/ingredients/${urlEncode(name)}-Small.png"
         fun isCutout(url: String?) = url != null && "thecocktaildb.com/images/ingredients" in url
 

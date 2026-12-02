@@ -1,8 +1,11 @@
-## Barkeep 1.10 – Bilder für jede Zutat
+## Barkeep 1.11 – Echte Produktbilder, freigestellt
 
 **Deutsch**
-- **Jede Zutat hat jetzt ein Bild im einheitlichen Freisteller-Look:** Wo TheCocktailDB kein Produktbild hat, kommen plastische 3D-Symbole (Microsoft Fluent Emoji, MIT-Lizenz) – passend zum Geschmack (Erdbeersirup → Erdbeere, Waldmeister → Kraut, Kirschlikör → Kirschen, Ingwer → Ingwerwurzel …) oder zur Art (Glas für Spirituosen, Weinglas, Becher für Filler, Saftpackung, Reagenzglas für Bitter).
-- **Mehr echte Produkt-Freisteller:** über 100 zusätzliche Schreibweisen werden mit der TheCocktailDB-Liste abgeglichen.
+- **Echte Bilder statt Symbole:** Für Flaschen und Zutaten sucht Barkeep jetzt echte Produktfotos und **stellt sie direkt auf dem Handy frei** (Google ML Kit, offline, ohne Schlüssel) – sie liegen dann wie die TheCocktailDB-Freisteller ohne Hintergrund auf den Glas-Kacheln.
+- **Flaschen:** nur Treffer mit passender Marke **und** passender Zutatenart (kein „erstbestes Ergebnis“). Selbst gewählte Produktfotos werden ebenfalls freigestellt.
+- **Zutaten ohne Marke** (z. B. Waldmeistersirup, Rhabarber, Limette): typisches Produktfoto bzw. bei Obst & Kräutern das Wikipedia-Foto – freigestellt.
+- Fertige Freisteller von TheCocktailDB haben weiter Vorrang; 3D-Symbole nur noch, wenn wirklich nichts Passendes gefunden wird.
+- Die Suche läuft im Hintergrund nacheinander (Open Food Facts erlaubt nur wenige Anfragen pro Minute) und wird gespeichert.
 
 **English**
-- Every ingredient now has a picture in the same cut-out style: TheCocktailDB product cut-outs where available (more spellings matched), otherwise Fluent 3D emoji chosen by flavour or kind
+- Real product pictures with the background removed on the device (ML Kit) for bottles (brand + kind must match) and unbranded ingredients (product photo or Wikipedia photo); TheCocktailDB cut-outs still preferred, emoji only as last resort

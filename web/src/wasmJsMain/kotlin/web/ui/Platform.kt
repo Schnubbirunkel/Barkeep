@@ -117,3 +117,10 @@ fun rememberUpdateInstaller(): UpdateInstaller = remember { UpdateInstaller { _,
 
 @Composable
 fun rememberOpenUrl(): (String) -> Unit = remember { { url: String -> de.schnubbirunkel.barkeep.web.jsOpenUrl(url) } }
+
+// ------------------------------------------------------------------ product picture cut-outs
+/** No on-device background removal in the browser. */
+const val SUPPORTS_CUTOUTS = false
+
+@Suppress("UNUSED_PARAMETER")
+suspend fun createCutout(app: android.app.Application, imageUrl: String, id: String): String? = null

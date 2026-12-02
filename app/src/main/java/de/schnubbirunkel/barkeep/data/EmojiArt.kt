@@ -39,7 +39,6 @@ object EmojiArt {
         listOf("elderflower", "violet", "lavender", "flower", "st_germain", "orange_flower") to "Blossom",
         listOf("ginger") to "Ginger root",
         listOf("mint", "menthe", "berliner") to "Herb",
-        listOf("basil", "rosemary", "thyme", "sage", "dill", "tarragon", "coriander", "woodruff", "lemongrass", "matcha") to "Herb",
         listOf("chartreuse", "jager", "benedictine", "strega", "drambuie", "underberg", "becherovka", "averna", "ramazzotti",
             "montenegro", "cynar", "fernet", "amaro", "gentian", "galliano", "herbal") to "Leafy green",
         listOf("anis", "sambuca", "ouzo", "pastis", "raki", "absinth") to "Seedling",

@@ -210,3 +210,63 @@ fun rememberOpenUrl(): (String) -> Unit {
     val ctx = LocalContext.current
     return remember(ctx) { { url: String -> ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } }
 }
+
+// ------------------------------------------------------------------ product picture cut-outs
+/** Android removes picture backgrounds on the device (ML Kit subject segmentation). */
+const val SUPPORTS_CUTOUTS = true
+
+/**
+ * Downloads a product/ingredient photo, removes the background, trims it and stores a PNG.
+ * Returns a file URI for Coil, or null if no clear subject was found.
+ */
+suspend fun createCutout(app: android.app.Application, imageUrl: String, id: String): String? = withContext(Dispatchers.IO) {
+    val dir = File(app.filesDir, "cutouts").apply { mkdirs() }
+    val out = File(dir, id.replace(Regex("[^a-zA-Z0-9_.-]"), "_") + ".png")
+    val bytes = runCatching {
+        val c = (java.net.URL(imageUrl).openConnection() as java.net.HttpURLConnection).apply {
+            connectTimeout = 15000; readTimeout = 20000; instanceFollowRedirects = true
+            setRequestProperty("User-Agent", "Barkeep-Android - https://github.com/Schnubbirunkel/Barkeep")
+        }
+        try { if (c.responseCode in 200..299) c.inputStream.use { it.readBytes() } else null } finally { c.disconnect() }
+    }.getOrNull() ?: return@withContext null
+    val src = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: return@withContext null
+    val scale = 768f / maxOf(src.width, src.height)
+    val input = if (scale < 1f) Bitmap.createScaledBitmap(src, (src.width * scale).toInt(), (src.height * scale).toInt(), true) else src
+    val fg = segmentForeground(input) ?: return@withContext null
+    val trimmed = trimTransparent(fg, input.width * input.height) ?: return@withContext null
+    out.outputStream().use { trimmed.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    Uri.fromFile(out).toString() + "?v=" + out.lastModified()
+}
+
+private suspend fun segmentForeground(b: Bitmap): Bitmap? = kotlinx.coroutines.suspendCancellableCoroutine { cont ->
+    val options = com.google.mlkit.vision.segmentation.subject.SubjectSegmenterOptions.Builder().enableForegroundBitmap().build()
+    val client = com.google.mlkit.vision.segmentation.subject.SubjectSegmentation.getClient(options)
+    client.process(com.google.mlkit.vision.common.InputImage.fromBitmap(b, 0))
+        .addOnSuccessListener { r -> if (cont.isActive) cont.resumeWith(Result.success(r.foregroundBitmap)) }
+        .addOnFailureListener { if (cont.isActive) cont.resumeWith(Result.success(null)) }
+}
+
+/** Crops to the visible subject; rejects results where almost nothing (or everything) survived. */
+private fun trimTransparent(b: Bitmap, sourceArea: Int): Bitmap? {
+    val w = b.width
+    val h = b.height
+    val px = IntArray(w * h)
+    b.getPixels(px, 0, w, 0, 0, w, h)
+    var minX = w; var minY = h; var maxX = -1; var maxY = -1; var solid = 0
+    for (y in 0 until h) for (x in 0 until w) {
+        if ((px[y * w + x] ushr 24) > 40) {
+            solid++
+            if (x < minX) minX = x; if (x > maxX) maxX = x
+            if (y < minY) minY = y; if (y > maxY) maxY = y
+        }
+    }
+    if (maxX < 0) return null
+    val ratio = solid.toFloat() / sourceArea
+    if (ratio < 0.03f || ratio > 0.92f) return null
+    val pad = (maxOf(maxX - minX, maxY - minY) * 0.04f).toInt()
+    val x0 = (minX - pad).coerceAtLeast(0)
+    val y0 = (minY - pad).coerceAtLeast(0)
+    val x1 = (maxX + pad).coerceAtMost(w - 1)
+    val y1 = (maxY + pad).coerceAtMost(h - 1)
+    return Bitmap.createBitmap(b, x0, y0, x1 - x0 + 1, y1 - y0 + 1)
+}

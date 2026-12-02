@@ -115,6 +115,8 @@ data class UserData(
     val ingredientImages: Map<String, String> = emptyMap(),
     /** TheCocktailDB's official ingredient/brand list, cached for offline picture matching. */
     val cutoutNames: List<String> = emptyList(),
+    /** Background-removed pictures: "ing:<key>" / "bottle:<id>" -> file URI, "" = nothing suitable found. */
+    val cutouts: Map<String, String> = emptyMap(),
     /** 2 = pictures migrated to cut-outs only. */
     val imageVersion: Int = 0,
     val settings: Settings = Settings(),
