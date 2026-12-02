@@ -482,41 +482,26 @@ class AppViewModel @JvmOverloads constructor(
         if (autoDownload && SUPPORTS_APP_UPDATE && st.autoUpdateCheck && nowMillis() - st.lastUpdateCheck > 12 * 3600_000L) checkForUpdates(manual = false)
     }
 
-    // ---------- pictures for ingredients & bottles ----------
-    fun saveIngredientImage(key: String, url: String) {
-        if (user.value.ingredientImages[key] == url) return
-        store.update { it.copy(ingredientImages = it.ingredientImages + (key to url)) }
-    }
-
-    private val wikiInFlight = HashSet<String>()
-
-    /** Called when no TheCocktailDB picture exists: try Wikipedia, remember the result (also "none"). */
-    fun findWikiImage(key: String) {
-        if (key in user.value.ingredientImages || !wikiInFlight.add(key)) return
-        viewModelScope.launch {
-            val url = runCatching { de.schnubbirunkel.barkeep.data.ProductImages.wikipedia(key, catalog) }.getOrNull()
-            saveIngredientImage(key, url.orEmpty())
-            wikiInFlight.remove(key)
-        }
-    }
+    // ---------- pictures (cut-outs only, consistent style) ----------
+    val images: StateFlow<de.schnubbirunkel.barkeep.data.ProductImages> = user.map { it.cutoutNames }.distinctUntilChanged()
+        .map { de.schnubbirunkel.barkeep.data.ProductImages(it, catalog) }
+        .flowOn(Dispatchers.Default)
+        .stateIn(viewModelScope, SharingStarted.Eagerly, de.schnubbirunkel.barkeep.data.ProductImages(user.value.cutoutNames, catalog))
 
     suspend fun searchProducts(query: String): List<de.schnubbirunkel.barkeep.data.ProductInfo> = barcodeLookup.search(query)
 
-    private var bottleImageJob: kotlinx.coroutines.Job? = null
-
-    /** Looks up product photos for bottles that have none – slowly, Open Food Facts allows ~10 searches/min. */
-    fun fillBottleImages() {
-        if (bottleImageJob?.isActive == true) return
-        bottleImageJob = viewModelScope.launch {
-            val todo = user.value.bottles.filter { it.imageUrl == null }
-            for ((i, b) in todo.withIndex()) {
-                if (i > 0) delay(7000)
-                val q = listOf(b.brand, b.name).filter { it.isNotBlank() }.distinct().joinToString(" ")
-                val found = runCatching { barcodeLookup.search(q, 10) }.getOrNull() ?: continue
-                val best = found.firstOrNull { it.ingredientId == b.ingredientId } ?: found.firstOrNull()
-                val cur = user.value.bottles.firstOrNull { it.id == b.id } ?: continue
-                if (cur.imageUrl == null) updateBottle(cur.copy(imageUrl = best?.imageUrl ?: ""))
-            }
+    init {
+        // 1.9: drop the automatically found photos (Wikipedia / Open Food Facts) – only cut-outs or chosen photos remain.
+        if (user.value.imageVersion < 2) store.update { u ->
+            u.copy(
+                ingredientImages = emptyMap(),
+                bottles = u.bottles.map { b -> if (b.imageUrl != null && !de.schnubbirunkel.barkeep.data.ProductImages.isCutout(b.imageUrl)) b.copy(imageUrl = null) else b },
+                imageVersion = 2,
+            )
+        }
+        if (autoDownload && user.value.cutoutNames.isEmpty()) viewModelScope.launch {
+            runCatching { de.schnubbirunkel.barkeep.data.ProductImages.loadNames(user.value.settings.cocktailDbKey) }
+                .onSuccess { names -> if (names.isNotEmpty()) store.update { it.copy(cutoutNames = names) } }
         }
     }
 }

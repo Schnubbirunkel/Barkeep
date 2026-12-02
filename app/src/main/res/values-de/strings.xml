@@ -182,6 +182,10 @@
     <string name="product_searching">Suche Produktbilder…</string>
     <string name="product_none">Keine Produktbilder gefunden – es wird das Zutatenbild verwendet.</string>
     <string name="product_failed">Produktsuche gerade nicht erreichbar.</string>
+    <string name="product_no_cutout">Kein passender Freisteller – es wird das gezeichnete Bild verwendet.</string>
+    <string name="product_show_photos">Stattdessen Produktfotos zeigen</string>
+    <string name="product_hide_photos">Produktfotos ausblenden</string>
+    <string name="product_reset_image">Standardbild verwenden</string>
     <string name="product_change_image">Bild ändern</string>
     <string name="tab_stock">Bestand</string>
     <string name="stock_have">In meiner Bar (%1$d)</string>

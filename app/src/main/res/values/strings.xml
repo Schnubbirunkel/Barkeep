@@ -182,6 +182,10 @@
     <string name="product_searching">Searching product pictures…</string>
     <string name="product_none">No product pictures found – the ingredient picture is used.</string>
     <string name="product_failed">Product search unavailable right now.</string>
+    <string name="product_no_cutout">No matching cut-out – the drawn picture is used.</string>
+    <string name="product_show_photos">Show product photos instead</string>
+    <string name="product_hide_photos">Hide product photos</string>
+    <string name="product_reset_image">Use standard picture</string>
     <string name="product_change_image">Change picture</string>
     <string name="tab_stock">My stock</string>
     <string name="stock_have">In my bar (%1$d)</string>

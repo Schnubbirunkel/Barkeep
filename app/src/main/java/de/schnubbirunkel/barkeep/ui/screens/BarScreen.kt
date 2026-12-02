@@ -134,8 +134,6 @@ private fun StockTab(vm: AppViewModel, nav: NavController) {
     var removing by remember { mutableStateOf<String?>(null) }
     var detail by remember { mutableStateOf<String?>(null) }
     val grid = user.settings.barGrid
-    // look for product photos of bottles that have none (slow, in the background)
-    androidx.compose.runtime.LaunchedEffect(user.bottles.count { it.imageUrl == null }) { vm.fillBottleImages() }
     val unavailable = stringResource(R.string.barcode_unavailable)
     val catalog = vm.catalog
 
@@ -233,10 +231,10 @@ private fun StockTab(vm: AppViewModel, nav: NavController) {
             vm, title = stringResource(if (s.product != null) R.string.barcode_found else R.string.add_bottle),
             info = if (s.product == null) stringResource(R.string.barcode_unknown, s.barcode) else if (s.ingredientId == null) stringResource(R.string.barcode_pick_hint) else null,
             initialName = s.product?.name.orEmpty(), initialBrand = s.product?.brand.orEmpty(), initialIngredient = s.ingredientId,
-            imageUrl = s.product?.imageUrl,
+            imageUrl = null,
             onDismiss = { vm.resetBarcode() },
         ) { name, brand, ing, img ->
-            vm.addBottle(name, brand, ing, s.barcode, s.product?.quantityMl, img ?: s.product?.imageUrl); vm.resetBarcode()
+            vm.addBottle(name, brand, ing, s.barcode, s.product?.quantityMl, img); vm.resetBarcode()
         }
         is BarcodeState.Error -> {
             val msg = stringResource(R.string.barcode_error, s.message)
@@ -281,7 +279,7 @@ private fun BottleRow(vm: AppViewModel, b: Bottle, catalog: Catalog, lang: Strin
 /** Grid tile for one ingredient in the bar (shows its bottle's photo if there is one). */
 @Composable
 private fun StockCell(vm: AppViewModel, id: String, bottles: List<Bottle>, lang: String, modifier: Modifier, onClick: () -> Unit) {
-    val withPhoto = bottles.firstOrNull { !it.imageUrl.isNullOrBlank() }
+    val withPhoto = bottles.firstOrNull { !it.imageUrl.isNullOrBlank() } ?: bottles.firstOrNull()
     Column(modifier.bouncyClick(onClick = onClick).glass(RoundedCornerShape(20.dp)).padding(6.dp)) {
         Box(Modifier.fillMaxWidth().aspectRatio(1f)) {
             if (withPhoto != null) BottleImage(vm, withPhoto, Modifier.fillMaxSize(), corner = 15.dp)
@@ -355,6 +353,7 @@ private fun EditBottleDialog(vm: AppViewModel, b: Bottle, onDismiss: () -> Unit)
                 }
                 TextButton(onClick = { changeImage = !changeImage }) { Text(stringResource(R.string.product_change_image)) }
                 if (changeImage) ProductPicker(vm, listOf(b.brand, b.name).filter { it.isNotBlank() }.distinct().joinToString(" "), image) { image = it.imageUrl }
+                if (!image.isNullOrBlank()) TextButton(onClick = { image = null }) { Text(stringResource(R.string.product_reset_image)) }
                 Spacer(Modifier.padding(6.dp))
                 Text(stringResource(R.string.bottle_fill, fill.toInt()))
                 Slider(fill, { fill = it }, valueRange = 0f..100f, steps = 19)
@@ -394,11 +393,11 @@ fun BottleDialog(
                 OutlinedTextField(name, { name = it }, label = { Text(stringResource(R.string.bottle_name)) }, singleLine = true)
                 OutlinedTextField(brand, { brand = it }, label = { Text(stringResource(R.string.bottle_brand)) }, singleLine = true)
                 Spacer(Modifier.height(8.dp))
-                ProductPicker(vm, listOf(brand, name).filter { it.isNotBlank() }.distinct().joinToString(" "), image) { p ->
-                    image = p.imageUrl
-                    if (name.isBlank() || name == initialName) name = p.name
-                    if (brand.isBlank()) brand = p.brand
-                    if (ing == null && p.ingredientId != null) { ing = p.ingredientId; picking = false }
+                ProductPicker(vm, listOf(brand, name).filter { it.isNotBlank() }.distinct().joinToString(" "), image) { pick ->
+                    image = pick.imageUrl
+                    if (pick.name.isNotBlank() && (name.isBlank() || name == initialName)) name = pick.name
+                    if (brand.isBlank() && pick.brand.isNotBlank()) brand = pick.brand
+                    if (ing == null && pick.ingredientId != null) { ing = pick.ingredientId; picking = false }
                 }
                 Spacer(Modifier.height(8.dp))
                 Text(stringResource(R.string.bottle_counts_as), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
@@ -421,48 +420,77 @@ fun BottleDialog(
     )
 }
 
+/** A picture picked for a bottle (cut-out or product photo) plus what it tells about the bottle. */
+data class PickedPicture(val imageUrl: String, val name: String, val brand: String, val ingredientId: String?)
+
 /**
- * Product pictures matching what was typed (Open Food Facts), to pick the exact bottle.
- * Searches 0.8 s after typing stops (the service allows only a few searches per minute).
+ * Pictures for what was typed: first matching cut-outs (same style as the rest of the app),
+ * then – only if wanted – product photos from Open Food Facts. Searches 0.8 s after typing stops.
  */
 @Composable
-fun ProductPicker(vm: AppViewModel, query: String, selected: String?, onPick: (de.schnubbirunkel.barkeep.data.ProductInfo) -> Unit) {
-    var results by remember { mutableStateOf<List<de.schnubbirunkel.barkeep.data.ProductInfo>>(emptyList()) }
+fun ProductPicker(vm: AppViewModel, query: String, selected: String?, onPick: (PickedPicture) -> Unit) {
+    val images by vm.images.collectAsState()
+    val cutouts = remember(query, images) { images.search(query) }
+    var photos by remember { mutableStateOf<List<de.schnubbirunkel.barkeep.data.ProductInfo>>(emptyList()) }
+    var showPhotos by remember { mutableStateOf(false) }
     var loading by remember { mutableStateOf(false) }
     var failed by remember { mutableStateOf(false) }
-    androidx.compose.runtime.LaunchedEffect(query) {
-        if (query.trim().length < 3) { results = emptyList(); return@LaunchedEffect }
+    androidx.compose.runtime.LaunchedEffect(query, showPhotos) {
+        if (!showPhotos || query.trim().length < 3) { photos = emptyList(); return@LaunchedEffect }
         kotlinx.coroutines.delay(800)
         loading = true
-        val r = runCatching { vm.searchProducts(query) }
-        failed = r.isFailure
-        results = r.getOrDefault(emptyList())
+        val res = runCatching { vm.searchProducts(query) }
+        failed = res.isFailure
+        photos = res.getOrDefault(emptyList())
         loading = false
     }
     Text(stringResource(R.string.product_which), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
-    when {
+    if (query.trim().length < 2) {
+        Text(stringResource(R.string.product_type_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        return
+    }
+    if (cutouts.isNotEmpty()) LazyRow(Modifier.padding(vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        items(cutouts, key = { it.second }) { (cdbName, url) ->
+            PictureTile(url, cdbName, url == selected, cutout = true) {
+                val key = vm.catalog.resolve(cdbName)
+                // a generic name ("Gin") is not a brand; a specific one ("Campari") is
+                val isGeneric = key != null && Catalog.norm(vm.catalog.name(key, "en")).startsWith(Catalog.norm(cdbName))
+                onPick(PickedPicture(url, if (isGeneric) "" else cdbName, if (isGeneric) "" else cdbName.substringBefore(' '), key))
+            }
+        }
+    } else Text(stringResource(R.string.product_no_cutout), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    TextButton(onClick = { showPhotos = !showPhotos }) { Text(stringResource(if (showPhotos) R.string.product_hide_photos else R.string.product_show_photos)) }
+    if (showPhotos) when {
         loading -> Row(Modifier.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             CircularProgressIndicator(Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.product_searching), style = MaterialTheme.typography.bodySmall)
         }
-        query.trim().length < 3 -> Text(stringResource(R.string.product_type_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         failed -> Text(stringResource(R.string.product_failed), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        results.isEmpty() -> Text(stringResource(R.string.product_none), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        photos.isEmpty() -> Text(stringResource(R.string.product_none), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         else -> LazyRow(Modifier.padding(vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            items(results, key = { it.imageUrl ?: it.barcode }) { p ->
-                val sel = p.imageUrl == selected
-                Column(
-                    Modifier.width(92.dp).clip(RoundedCornerShape(14.dp))
-                        .border(if (sel) 2.dp else 1.dp, if (sel) MaterialTheme.colorScheme.primary else Color.White.copy(alpha = 0.15f), RoundedCornerShape(14.dp))
-                        .clickable { onPick(p) }.padding(6.dp),
-                ) {
-                    Box(Modifier.fillMaxWidth().aspectRatio(0.8f).clip(RoundedCornerShape(10.dp)).background(Color.White), contentAlignment = Alignment.Center) {
-                        AsyncImage(p.imageUrl, p.name, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize().padding(3.dp))
-                    }
-                    Text(listOf(p.brand, p.name).filter { it.isNotBlank() }.distinct().joinToString(" "), style = MaterialTheme.typography.labelSmall,
-                        maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
+            items(photos, key = { it.imageUrl ?: it.barcode }) { p ->
+                PictureTile(p.imageUrl!!, listOf(p.brand, p.name).filter { it.isNotBlank() }.distinct().joinToString(" "), p.imageUrl == selected, cutout = false) {
+                    onPick(PickedPicture(p.imageUrl!!, p.name, p.brand, p.ingredientId))
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun PictureTile(url: String, label: String, selected: Boolean, cutout: Boolean, onClick: () -> Unit) {
+    Column(
+        Modifier.width(92.dp).clip(RoundedCornerShape(14.dp))
+            .border(if (selected) 2.dp else 1.dp, if (selected) MaterialTheme.colorScheme.primary else Color.White.copy(alpha = 0.15f), RoundedCornerShape(14.dp))
+            .clickable(onClick = onClick).padding(6.dp),
+    ) {
+        Box(
+            Modifier.fillMaxWidth().aspectRatio(0.8f).clip(RoundedCornerShape(10.dp))
+                .background(if (cutout) de.schnubbirunkel.barkeep.ui.glassFill(true) else Color.White),
+            contentAlignment = Alignment.Center,
+        ) {
+            AsyncImage(url, label, contentScale = if (cutout) ContentScale.Fit else ContentScale.Crop, modifier = Modifier.fillMaxSize().padding(if (cutout) 4.dp else 0.dp))
+        }
+        Text(label, style = MaterialTheme.typography.labelSmall, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
     }
 }
 

@@ -1,49 +1,72 @@
 package de.schnubbirunkel.barkeep.data
 
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
 
 /**
- * Finds pictures for ingredients and bottles without any API key:
- *  1. TheCocktailDB ingredient images (clean cut-outs, ~500 common ingredients and brands)
- *  2. Wikipedia page thumbnails (English, then German) as fallback
- * Results are cached per ingredient key by the ViewModel.
+ * Consistent cut-out pictures from TheCocktailDB's ingredient list (~500 ingredients and brands,
+ * transparent PNGs). Matching is exact against the official list – no guessing, no random photos.
+ * Anything without a match is drawn as an illustration by the UI.
  */
-object ProductImages {
-    private fun title(s: String) = s.split(' ').joinToString(" ") { w -> w.replaceFirstChar { it.uppercase() } }
+class ProductImages(names: List<String>, private val catalog: Catalog) {
+    private val byNorm: Map<String, String> = names.associateBy { norm(it) }
 
-    /** Names to try on TheCocktailDB, best first ("Gin", "Lime Juice", "Campari" …). */
-    fun cocktailDbNames(key: String, catalog: Catalog): List<String> {
-        val c = catalog.get(key) ?: return listOf(title(key.removePrefix("x:")))
-        val base = c.en.replace(Regex("\\(.*?\\)"), "").trim()
-        val names = LinkedHashSet<String>()
-        names += title(base)
-        Regex("\\((.*?)\\)").find(c.en)?.groupValues?.get(1)?.let { inner -> inner.split('/', ',').forEach { names += title(it.trim().removePrefix("e.g. ")) } }
-        catalog.aliasesOf(key).take(6).forEach { names += title(it) }
-        return names.filter { it.length > 1 }.take(6)
+    /** catalog key -> best TheCocktailDB name (generic names preferred over brands). */
+    private val byKey: Map<String, String> = run {
+        val m = HashMap<String, MutableList<String>>()
+        names.forEach { n -> catalog.resolve(n)?.let { k -> m.getOrPut(k) { mutableListOf() } += n } }
+        catalog.ingredients.forEach { c ->
+            exact(c.en)?.let { m.getOrPut(c.key) { mutableListOf() }.add(0, it) }
+        }
+        m.mapValues { (k, list) ->
+            val c = catalog.get(k)
+            list.firstOrNull { c != null && norm(it) == norm(strip(c.en)) } ?: list.minBy { it.length }
+        }
     }
 
-    fun cocktailDbUrl(name: String) = "https://www.thecocktaildb.com/images/ingredients/${urlEncode(name).replace("+", "%20")}-Small.png"
+    val isEmpty get() = byNorm.isEmpty()
 
-    /** Wikipedia thumbnail for an ingredient (null if there is no article or no picture). */
-    suspend fun wikipedia(key: String, catalog: Catalog): String? {
-        val c = catalog.get(key)
-        val tries = buildList {
-            if (c != null) {
-                add("en" to c.en.replace(Regex("\\(.*?\\)"), "").trim())
-                add("de" to c.de.replace(Regex("\\(.*?\\)"), "").trim())
-            } else add("en" to key.removePrefix("x:"))
+    private fun exact(s: String): String? = byNorm[norm(strip(s))]
+
+    /** Picture for an ingredient, or null (then the UI draws one). */
+    fun forIngredient(key: String): String? = byKey[key]?.let(::url)
+
+    /** Picture for a bottle: its brand's cut-out if TheCocktailDB has one ("Campari", "Malibu Rum" …). */
+    fun forBrand(brand: String, name: String, ingredientId: String): String? {
+        val tries = listOf("$brand $name", brand, name)
+        tries.firstNotNullOfOrNull { t -> t.takeIf { it.isNotBlank() }?.let(::exact) }?.let { return url(it) }
+        // "Malibu" -> "Malibu rum": brand word at the start of a list name of the same ingredient
+        val b = norm(brand.ifBlank { name }).substringBefore(' ')
+        if (b.length < 3) return null
+        return byNorm.entries.firstOrNull { (n, real) -> (n == b || n.startsWith("$b ")) && catalog.resolve(real) == ingredientId }?.value?.let(::url)
+    }
+
+    /** Cut-outs whose name contains the query – offered first when picking a bottle picture. */
+    fun search(query: String, limit: Int = 12): List<Pair<String, String>> {
+        val q = norm(query)
+        if (q.length < 2) return emptyList()
+        val words = q.split(' ').filter { it.length > 1 }
+        return byNorm.entries.filter { (n, _) -> words.any { w -> w in n } }
+            .sortedByDescending { (n, _) -> words.count { it in n } * 10 - n.length / 10 }
+            .take(limit).map { (_, name) -> name to url(name) }
+    }
+
+    companion object {
+        private fun strip(s: String) = s.replace(Regex("\\(.*?\\)"), " ").trim()
+        private fun norm(s: String) = Catalog.spelling(Catalog.norm(s)).replace(Regex("[^a-z0-9 ]"), "").replace(Regex("\\s+"), " ").trim()
+
+        fun url(name: String) = "https://www.thecocktaildb.com/images/ingredients/${urlEncode(name)}-Small.png"
+        fun isCutout(url: String?) = url != null && "thecocktaildb.com/images/ingredients" in url
+
+        /** Official ingredient list of TheCocktailDB. */
+        suspend fun loadNames(key: String): List<String> {
+            val res = Http.get("https://www.thecocktaildb.com/api/json/v1/${key.ifBlank { "1" }}/list.php?i=list", timeoutMs = 15000)
+            if (!res.ok) throw IllegalStateException("HTTP ${res.code}")
+            val arr = AppJson.parseToJsonElement(res.body).jsonObject["drinks"] as? JsonArray ?: return emptyList()
+            return arr.mapNotNull { ((it as? JsonObject)?.get("strIngredient1") as? JsonPrimitive)?.contentOrNull?.trim()?.takeIf { s -> s.isNotEmpty() } }
         }
-        for ((lang, t) in tries) {
-            val res = runCatching { Http.get("https://$lang.wikipedia.org/api/rest_v1/page/summary/${urlEncode(t.replace(' ', '_')).replace("+", "%20")}", timeoutMs = 10000) }.getOrNull() ?: continue
-            if (!res.ok) continue
-            val o = runCatching { AppJson.parseToJsonElement(res.body).jsonObject }.getOrNull() ?: continue
-            if ((o["type"] as? JsonPrimitive)?.contentOrNull == "disambiguation") continue
-            val src = ((o["thumbnail"] as? JsonObject)?.get("source") as? JsonPrimitive)?.contentOrNull
-            if (!src.isNullOrBlank()) return src
-        }
-        return null
     }
 }

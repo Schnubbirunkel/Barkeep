@@ -45,6 +45,18 @@ class LogicTest {
         assertEquals(true, "woodruff_syrup" in c.search("Waldmeister"))
     }
 
+    @Test fun cutouts() {
+        val file = de.schnubbirunkel.barkeep.data.AppJson.decodeFromString(
+            de.schnubbirunkel.barkeep.data.CatalogFile.serializer(), java.io.File("src/main/assets/ingredients.json").readText())
+        val c = de.schnubbirunkel.barkeep.data.Catalog(file)
+        val img = de.schnubbirunkel.barkeep.data.ProductImages(listOf("Gin", "Light rum", "Campari", "Lime juice", "Malibu rum", "Kahlua"), c)
+        assertEquals(true, img.forIngredient("gin")!!.endsWith("/Gin-Small.png"))
+        assertEquals(true, img.forIngredient("white_rum")!!.contains("Light%20rum"))
+        assertEquals(true, img.forBrand("Campari", "Bitter", "campari")!!.contains("Campari"))
+        assertEquals(true, img.forBrand("Malibu", "", "coconut_rum")!!.contains("Malibu%20rum"))
+        assertNull(img.forIngredient("woodruff_syrup"))
+    }
+
     @Test fun pyPairs() {
         val p = DownloadedSources.parsePyPairs("[['4.5 cl', 'gin'], ['2 dash', \"peychaud's\"]]")
         assertEquals(listOf("4.5 cl" to "gin", "2 dash" to "peychaud's"), p)

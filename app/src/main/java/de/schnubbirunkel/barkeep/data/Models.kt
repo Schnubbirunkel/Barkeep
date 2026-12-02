@@ -111,8 +111,12 @@ data class UserData(
     val bottles: List<Bottle> = emptyList(),
     /** Barcode -> ingredient id chosen by the user for products the lookup did not know. */
     val barcodeMap: Map<String, String> = emptyMap(),
-    /** Found pictures per ingredient key ("" = nothing found, don't search again). */
+    /** Unused since 1.9 (pictures come from [cutoutNames]); kept so old backups still load. */
     val ingredientImages: Map<String, String> = emptyMap(),
+    /** TheCocktailDB's official ingredient/brand list, cached for offline picture matching. */
+    val cutoutNames: List<String> = emptyList(),
+    /** 2 = pictures migrated to cut-outs only. */
+    val imageVersion: Int = 0,
     val settings: Settings = Settings(),
     val onboarded: Boolean = false,
 ) {

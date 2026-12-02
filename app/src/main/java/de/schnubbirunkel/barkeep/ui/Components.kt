@@ -352,54 +352,105 @@ fun aiErrorText(message: String?): String {
     }
 }
 
-/**
- * Picture of an ingredient: TheCocktailDB cut-out if one exists (tries several names),
- * otherwise a Wikipedia thumbnail, otherwise a drawn bottle. Found URLs are cached in the user data.
- */
+/** Category colours for the drawn illustrations (no brown). */
+private fun categoryColor(cat: String): Color = when (cat) {
+    "spirit" -> Color(0xFFF4C542)
+    "liqueur" -> Color(0xFFFF6F61)
+    "wine" -> Color(0xFFC2416B)
+    "mixer" -> Color(0xFF6CC4FF)
+    "juice" -> Color(0xFFFFA94D)
+    "syrup" -> Color(0xFFE879C6)
+    "bitters" -> Color(0xFFB9A6FF)
+    "dairy" -> Color(0xFFF1EBDD)
+    "fruit" -> Color(0xFF5ED6B0)
+    else -> Color(0xFF9AA4BC)
+}
+
+/** Drawn illustration in the app's style when no cut-out exists – a shape per kind of ingredient. */
 @Composable
-fun IngredientImage(vm: AppViewModel, key: String, modifier: Modifier = Modifier, corner: Dp = 14.dp) {
-    val user by vm.user.collectAsState()
-    val cached = user.ingredientImages[key]
-    val tint = MaterialTheme.colorScheme.primary
-    Box(modifier.clip(RoundedCornerShape(corner)).background(glassFill(true)), contentAlignment = Alignment.Center) {
-        @Composable
-        fun fallback() = BottleDrawing(tint.copy(alpha = 0.7f), 70, Modifier.fillMaxSize().padding(8.dp))
-        when {
-            cached == "" -> fallback()
-            cached != null -> AsyncImage(
-                model = cached, contentDescription = null,
-                contentScale = if ("thecocktaildb" in cached) ContentScale.Fit else ContentScale.Crop,
-                modifier = Modifier.fillMaxSize().padding(if ("thecocktaildb" in cached) 4.dp else 0.dp),
-            )
+fun CategoryArt(category: String, modifier: Modifier = Modifier) {
+    val c = categoryColor(category)
+    val outline = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f)
+    Canvas(modifier) {
+        val w = size.width
+        val h = size.height
+        val stroke = Stroke(width = minOf(w, h) * 0.045f)
+        fun bottle(neckW: Float, shoulder: Float, bodyW: Float, top: Float, fill: Float): Path = Path().apply {
+            moveTo(w * (0.5f - neckW), h * top); lineTo(w * (0.5f + neckW), h * top)
+            lineTo(w * (0.5f + neckW), h * shoulder)
+            cubicTo(w * (0.5f + bodyW), h * (shoulder + 0.06f), w * (0.5f + bodyW), h * (shoulder + 0.1f), w * (0.5f + bodyW), h * (shoulder + 0.16f))
+            lineTo(w * (0.5f + bodyW), h * 0.92f); lineTo(w * (0.5f - bodyW), h * 0.92f); lineTo(w * (0.5f - bodyW), h * (shoulder + 0.16f))
+            cubicTo(w * (0.5f - bodyW), h * (shoulder + 0.1f), w * (0.5f - bodyW), h * (shoulder + 0.06f), w * (0.5f - neckW), h * shoulder)
+            close()
+        }
+        val shape: Path
+        var fillTop = 0.5f
+        when (category) {
+            "spirit" -> { shape = bottle(0.07f, 0.3f, 0.2f, 0.06f, 0.5f); fillTop = 0.48f }
+            "liqueur" -> { shape = bottle(0.06f, 0.36f, 0.24f, 0.1f, 0.5f); fillTop = 0.55f }
+            "wine" -> { shape = bottle(0.05f, 0.4f, 0.16f, 0.04f, 0.5f); fillTop = 0.6f }
+            "bitters" -> { shape = bottle(0.05f, 0.42f, 0.15f, 0.22f, 0.5f); fillTop = 0.62f }
+            "syrup" -> { shape = bottle(0.08f, 0.32f, 0.2f, 0.1f, 0.5f); fillTop = 0.5f }
+            "mixer" -> {
+                shape = Path().apply { addRoundRect(androidx.compose.ui.geometry.RoundRect(w * 0.3f, h * 0.16f, w * 0.7f, h * 0.9f, CornerRadius(w * 0.08f))) }
+                fillTop = 0.16f
+            }
+            "juice", "dairy" -> {
+                shape = Path().apply {
+                    moveTo(w * 0.3f, h * 0.3f); lineTo(w * 0.42f, h * 0.12f); lineTo(w * 0.7f, h * 0.12f); lineTo(w * 0.7f, h * 0.9f)
+                    lineTo(w * 0.3f, h * 0.9f); close()
+                }
+                fillTop = 0.42f
+            }
+            "fruit" -> {
+                shape = Path().apply { addOval(androidx.compose.ui.geometry.Rect(w * 0.2f, h * 0.24f, w * 0.8f, h * 0.84f)) }
+                fillTop = 0.24f
+            }
             else -> {
-                val candidates = remember(key) {
-                    de.schnubbirunkel.barkeep.data.ProductImages.cocktailDbNames(key, vm.catalog).map { de.schnubbirunkel.barkeep.data.ProductImages.cocktailDbUrl(it) }
-                }
-                var index by remember(key) { mutableStateOf(0) }
-                if (index < candidates.size) {
-                    val url = candidates[index]
-                    AsyncImage(
-                        model = url, contentDescription = null, contentScale = ContentScale.Fit,
-                        modifier = Modifier.fillMaxSize().padding(4.dp),
-                        onSuccess = { vm.saveIngredientImage(key, url) },
-                        onError = { index++ },
-                    )
-                } else {
-                    LaunchedEffect(key) { vm.findWikiImage(key) }
-                    fallback()
-                }
+                shape = Path().apply { addRoundRect(androidx.compose.ui.geometry.RoundRect(w * 0.26f, h * 0.24f, w * 0.74f, h * 0.88f, CornerRadius(w * 0.1f))) }
+                fillTop = 0.4f
             }
         }
+        clipPath(shape) {
+            drawRect(Brush.verticalGradient(listOf(c.copy(alpha = 0.95f), c.copy(alpha = 0.65f)), startY = h * fillTop, endY = h), topLeft = Offset(0f, h * fillTop), size = Size(w, h))
+            drawRect(Color.White.copy(alpha = 0.10f), topLeft = Offset(w * 0.3f, 0f), size = Size(w * 0.12f, h))
+        }
+        drawPath(shape, outline, style = stroke)
+        if (category == "fruit") drawLine(outline, Offset(w * 0.5f, h * 0.24f), Offset(w * 0.56f, h * 0.12f), strokeWidth = stroke.width)
+        if (category == "mixer") drawLine(outline, Offset(w * 0.4f, h * 0.22f), Offset(w * 0.6f, h * 0.22f), strokeWidth = stroke.width)
     }
 }
 
-/** Bottle picture: own product photo if known, otherwise the ingredient's picture. */
+/** Cut-out picture (transparent PNG) on the glass tile, or the drawn illustration. */
+@Composable
+private fun CutoutOrArt(url: String?, category: String, modifier: Modifier, corner: Dp) {
+    Box(modifier.clip(RoundedCornerShape(corner)).background(glassFill(true)), contentAlignment = Alignment.Center) {
+        var failed by remember(url) { mutableStateOf(false) }
+        if (url != null && !failed) {
+            AsyncImage(url, null, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize().padding(5.dp), onError = { failed = true })
+        } else CategoryArt(category, Modifier.fillMaxSize().padding(6.dp))
+    }
+}
+
+/** Picture of an ingredient: TheCocktailDB cut-out (exact match) or a drawn illustration. */
+@Composable
+fun IngredientImage(vm: AppViewModel, key: String, modifier: Modifier = Modifier, corner: Dp = 14.dp) {
+    val images by vm.images.collectAsState()
+    CutoutOrArt(images.forIngredient(key), vm.catalog.category(key), modifier, corner)
+}
+
+/** Bottle picture: a photo the user picked, else the brand's cut-out, else the ingredient's. */
 @Composable
 fun BottleImage(vm: AppViewModel, bottle: de.schnubbirunkel.barkeep.data.Bottle, modifier: Modifier = Modifier, corner: Dp = 14.dp) {
-    val img = bottle.imageUrl
-    if (!img.isNullOrBlank()) {
-        Box(modifier.clip(RoundedCornerShape(corner)).background(Color.White.copy(alpha = 0.9f)), contentAlignment = Alignment.Center) {
-            AsyncImage(img, null, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize().padding(3.dp))
+    val images by vm.images.collectAsState()
+    val own = bottle.imageUrl?.takeIf { it.isNotBlank() }
+    if (own != null && !de.schnubbirunkel.barkeep.data.ProductImages.isCutout(own)) {
+        // chosen product photo: framed on white so it reads like a product card
+        Box(modifier.clip(RoundedCornerShape(corner)).background(Color.White), contentAlignment = Alignment.Center) {
+            AsyncImage(own, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
         }
-    } else IngredientImage(vm, bottle.ingredientId, modifier, corner)
+    } else {
+        val url = own ?: images.forBrand(bottle.brand, bottle.name, bottle.ingredientId) ?: images.forIngredient(bottle.ingredientId)
+        CutoutOrArt(url, vm.catalog.category(bottle.ingredientId), modifier, corner)
+    }
 }

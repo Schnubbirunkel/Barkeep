@@ -1,10 +1,10 @@
-## Barkeep 1.8 – Bilder für deine Bar
+## Barkeep 1.9 – Einheitliche Bilder
 
 **Deutsch**
-- **Raster- oder Listenansicht** in „Meine Bar“ – umschalten oben rechts, die Wahl bleibt gespeichert. Im Raster öffnet ein Tipp die Zutat mit ihren Flaschen.
-- **Bilder für alle Produkte, automatisch:** Zutaten bekommen Freisteller-Bilder (TheCocktailDB) bzw. Wikipedia-Fotos; Flaschen ohne Bild bekommen ihr Produktfoto aus Open Food Facts (im Hintergrund, nacheinander).
-- **„Flasche hinzufügen“ mit Produktbildern:** Beim Tippen von Name/Marke erscheinen passende Produkte mit Bild – antippen übernimmt Name, Marke, Bild und die passende Zutat.
-- **Bild ändern** im Flaschen-Dialog
+- **Nur noch Freisteller im App-Stil:** Bilder kommen aus der offiziellen Zutaten- und Markenliste von TheCocktailDB (~500 Einträge) und werden exakt zugeordnet statt geraten. Flaschen bekommen den Freisteller ihrer Marke (z. B. Campari, Malibu, Kahlúa), sonst den ihrer Zutat.
+- **Gezeichnete Illustrationen** statt zufälliger Fotos, wenn es keinen Freisteller gibt – eigene Form und Farbe je Art (Spirituose, Likör, Wein, Filler, Saft, Sirup, Bitter, Milch, Obst).
+- **Keine automatischen Fotos mehr** aus Wikipedia oder Open Food Facts; die bisher automatisch gesetzten Bilder werden beim Update entfernt.
+- **Flasche hinzufügen / Bild ändern:** passende Freisteller zuerst; Produktfotos nur noch auf Wunsch („Stattdessen Produktfotos zeigen“). „Standardbild verwenden“ setzt ein Bild zurück.
 
 **English**
-- Grid or list view in My Bar · automatic pictures for all ingredients (TheCocktailDB / Wikipedia) and bottles (Open Food Facts) · “Add bottle” suggests product pictures while typing to pick the exact product · change a bottle's picture
+- Consistent pictures: exact matching against TheCocktailDB's cut-out list (ingredients and brands), drawn illustrations otherwise, no automatic photos; product photos only when chosen explicitly
