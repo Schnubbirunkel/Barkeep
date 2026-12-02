@@ -104,6 +104,14 @@ fun rememberPhotoPicker(onPhoto: (Photo) -> Unit): PhotoPicker {
     return PhotoPicker(takePhoto = { pick(true) }, pickPhoto = { pick(false) })
 }
 
+// ------------------------------------------------------------------ own recipe pictures
+/** In the browser the photo is kept inline as a data URI (the AI-sized JPEG, ≤1024 px). */
+@Suppress("UNUSED_PARAMETER")
+suspend fun saveRecipePhoto(app: android.app.Application, photo: Photo, id: String): String = "data:image/jpeg;base64," + photo.small
+
+@Suppress("UNUSED_PARAMETER")
+fun deleteRecipePhoto(app: android.app.Application, uri: String) {}
+
 // ------------------------------------------------------------------ in-app updates
 /** The PWA updates itself through its service worker – no update dialog in the browser. */
 const val SUPPORTS_APP_UPDATE = false

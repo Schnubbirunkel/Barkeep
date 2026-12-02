@@ -29,6 +29,12 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AddShoppingCart
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.CameraAlt
+import androidx.compose.material.icons.filled.PhotoLibrary
+import androidx.compose.material.icons.filled.Link
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.LocalBar
+import androidx.compose.material.icons.filled.Restore
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Favorite
@@ -146,6 +152,8 @@ private fun RecipeDetail(vm: AppViewModel, nav: NavController, base: Recipe) {
     var subsFor by remember { mutableStateOf<String?>(null) }
     var folderDialog by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
+    var pictureDialog by remember { mutableStateOf(false) }
+    if (pictureDialog) RecipePictureDialog(vm, base.id, hasOwn = base.id in user.recipeImages) { pictureDialog = false }
 
     val listState = androidx.compose.foundation.lazy.rememberLazyListState()
     val heroState = de.schnubbirunkel.barkeep.ui.LocalHeroKey.current
@@ -200,8 +208,7 @@ private fun RecipeDetail(vm: AppViewModel, nav: NavController, base: Recipe) {
             item {
                 Box(Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(accent.copy(alpha = 0.35f), MaterialTheme.colorScheme.background)))
                     .padding(top = pad.calculateTopPadding()), contentAlignment = Alignment.Center) {
-                    DrinkArt(
-                        base,
+                    Box(
                         Modifier.padding(top = 8.dp, bottom = 12.dp).fillMaxWidth(0.74f).aspectRatio(1f)
                             .graphicsLayer {
                                 // gentle parallax while scrolling away
@@ -209,8 +216,17 @@ private fun RecipeDetail(vm: AppViewModel, nav: NavController, base: Recipe) {
                                 translationY = off * 0.35f
                                 alpha = 1f - (off / 1400f).coerceIn(0f, 0.6f)
                             },
-                        corner = 32.dp, sharedKey = heroKey,
-                    )
+                    ) {
+                        DrinkArt(base, Modifier.fillMaxSize(), corner = 32.dp, sharedKey = heroKey)
+                        androidx.compose.material3.FilledTonalIconButton(
+                            onClick = { pictureDialog = true },
+                            modifier = Modifier.align(Alignment.BottomEnd).padding(10.dp),
+                            colors = androidx.compose.material3.IconButtonDefaults.filledTonalIconButtonColors(
+                                containerColor = androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.45f),
+                                contentColor = androidx.compose.ui.graphics.Color.White,
+                            ),
+                        ) { Icon(Icons.Filled.CameraAlt, stringResource(R.string.recipe_picture)) }
+                    }
                 }
                 Column(Modifier.padding(horizontal = 20.dp)) {
                     Text(base.displayName(lang), style = MaterialTheme.typography.headlineLarge)
@@ -518,5 +534,63 @@ private fun StepByStep(title: String, steps: List<String>, accent: androidx.comp
                 }
             }
         }
+    }
+}
+
+
+/** Change a drink's picture: own photo (camera/gallery), a web link, the glass drawing, or back to the original. */
+@Composable
+private fun RecipePictureDialog(vm: AppViewModel, id: String, hasOwn: Boolean, onDismiss: () -> Unit) {
+    val snackbar = LocalSnackbar.current
+    val scope = rememberCoroutineScope()
+    val savedMsg = stringResource(R.string.recipe_picture_saved)
+    val failedMsg = stringResource(R.string.recipe_picture_failed)
+    var showUrl by remember { mutableStateOf(false) }
+    var url by remember { mutableStateOf("") }
+    val picker = de.schnubbirunkel.barkeep.ui.rememberPhotoPicker { photo ->
+        onDismiss()
+        scope.launch { snackbar.showSnackbar(if (vm.setRecipePhoto(id, photo)) savedMsg else failedMsg) }
+    }
+    fun done() { onDismiss(); scope.launch { snackbar.showSnackbar(savedMsg) } }
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.recipe_picture)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(stringResource(R.string.recipe_picture_sub), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Spacer(Modifier.height(6.dp))
+                PictureOption(Icons.Filled.CameraAlt, stringResource(R.string.take_photo), picker.takePhoto)
+                PictureOption(Icons.Filled.PhotoLibrary, stringResource(R.string.pick_photo), picker.pickPhoto)
+                PictureOption(Icons.Filled.Link, stringResource(R.string.recipe_picture_url)) { showUrl = !showUrl }
+                if (showUrl) {
+                    androidx.compose.material3.OutlinedTextField(
+                        value = url, onValueChange = { url = it }, singleLine = true,
+                        label = { Text(stringResource(R.string.recipe_picture_url_hint)) },
+                        modifier = Modifier.fillMaxWidth(),
+                        trailingIcon = {
+                            IconButton(enabled = url.trim().startsWith("http"), onClick = { vm.setRecipeImageUrl(id, url); done() }) {
+                                Icon(Icons.Filled.Check, stringResource(R.string.save))
+                            }
+                        },
+                    )
+                }
+                PictureOption(Icons.Filled.LocalBar, stringResource(R.string.recipe_picture_drawing)) { vm.setRecipeDrawing(id); done() }
+                if (hasOwn) PictureOption(Icons.Filled.Restore, stringResource(R.string.recipe_picture_reset)) { vm.resetRecipeImage(id); done() }
+            }
+        },
+        confirmButton = {},
+        dismissButton = { androidx.compose.material3.TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+    )
+}
+
+@Composable
+private fun PictureOption(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clip(androidx.compose.foundation.shape.RoundedCornerShape(14.dp)).clickable(onClick = onClick).padding(horizontal = 8.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(icon, null, tint = MaterialTheme.colorScheme.primary)
+        Spacer(Modifier.width(14.dp))
+        Text(label, style = MaterialTheme.typography.bodyLarge)
     }
 }

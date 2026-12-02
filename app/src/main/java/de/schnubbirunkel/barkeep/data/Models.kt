@@ -119,6 +119,8 @@ data class UserData(
     val cutoutNames: List<String> = emptyList(),
     /** Background-removed pictures: "ing:<key>" / "bottle:<id>" -> file URI, "" = nothing suitable found. */
     val cutouts: Map<String, String> = emptyMap(),
+    /** Own pictures for recipes: recipe id -> image URI (own photo / web link), "" = glass drawing. */
+    val recipeImages: Map<String, String> = emptyMap(),
     /** 2 = pictures migrated to cut-outs only. */
     val imageVersion: Int = 0,
     val settings: Settings = Settings(),

@@ -115,6 +115,14 @@
     <string name="scan_mode_ingredients">Zutaten</string>
     <string name="take_photo">Foto aufnehmen</string>
     <string name="pick_photo">Aus Galerie</string>
+    <string name="recipe_picture">Bild ändern</string>
+    <string name="recipe_picture_sub">Dein eigenes Foto ersetzt das Bild dieses Drinks überall in der App.</string>
+    <string name="recipe_picture_url">Aus Web-Adresse</string>
+    <string name="recipe_picture_url_hint">Bildlink (https://…)</string>
+    <string name="recipe_picture_drawing">Glas-Zeichnung statt Foto</string>
+    <string name="recipe_picture_reset">Originalbild wiederherstellen</string>
+    <string name="recipe_picture_saved">Bild geändert</string>
+    <string name="recipe_picture_failed">Bild konnte nicht gespeichert werden</string>
     <string name="scan_working">Foto wird analysiert…</string>
     <string name="scan_no_key">Für die Fotoerkennung in den Einstellungen einen API-Schlüssel (Gemini, Claude oder OpenAI) eintragen.</string>
     <string name="scan_not_drink">Das sieht nicht nach einem Drink aus.</string>

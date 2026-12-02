@@ -67,7 +67,10 @@ fun parseColor(hex: String, fallback: Color = Color(0xFFE8C77A)): Color {
     }
 }
 
-/** Recipe picture: photo when available, otherwise a drawn glass in the drink's colour. */
+/** Own recipe pictures (recipe id -> URI, "" = drawing), provided once at the app root. */
+val LocalRecipeImages = androidx.compose.runtime.compositionLocalOf<Map<String, String>> { emptyMap() }
+
+/** Recipe picture: own picture, else photo when available, otherwise a drawn glass in the drink's colour. */
 @Composable
 fun DrinkArt(recipe: Recipe, modifier: Modifier = Modifier, corner: Dp = 20.dp, sharedKey: String? = null) {
     val tint = parseColor(recipe.color)
@@ -78,9 +81,11 @@ fun DrinkArt(recipe: Recipe, modifier: Modifier = Modifier, corner: Dp = 20.dp, 
             .border(1.dp, Brush.linearGradient(listOf(Color.White.copy(alpha = 0.30f), Color.White.copy(alpha = 0.03f))), RoundedCornerShape(corner)),
         contentAlignment = Alignment.Center,
     ) {
-        if (recipe.imageUrl != null) {
+        val own = LocalRecipeImages.current[recipe.id]
+        val image = if (own != null) own.ifEmpty { null } else recipe.imageUrl
+        if (image != null) {
             AsyncImage(
-                model = coil3.request.ImageRequest.Builder(ctx).data(recipe.imageUrl).crossfade(250).build(),
+                model = coil3.request.ImageRequest.Builder(ctx).data(image).crossfade(250).build(),
                 contentDescription = recipe.name, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize(),
             )
         } else {

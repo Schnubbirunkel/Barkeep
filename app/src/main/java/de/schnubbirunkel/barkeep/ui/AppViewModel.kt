@@ -343,14 +343,34 @@ class AppViewModel @JvmOverloads constructor(
         else it.copy(folders = it.folders.entries.associate { (k, v) -> (if (k == old) n else k) to v })
     }
 
+    // ---------- own recipe pictures ----------
+    private fun replaceRecipeImage(id: String, value: String?) {
+        val old = user.value.recipeImages[id]
+        store.update { u -> u.copy(recipeImages = if (value == null) u.recipeImages - id else u.recipeImages + (id to value)) }
+        if (old != null && old != value) deleteRecipePhoto(app, old)
+    }
+
+    /** Own photo (camera/gallery) for a recipe; reports success. */
+    suspend fun setRecipePhoto(id: String, photo: Photo): Boolean =
+        runCatching { saveRecipePhoto(app, photo, id) }.onSuccess { replaceRecipeImage(id, it) }.isSuccess
+
+    fun setRecipeImageUrl(id: String, url: String) { url.trim().takeIf { it.startsWith("http") }?.let { replaceRecipeImage(id, it) } }
+    fun setRecipeDrawing(id: String) = replaceRecipeImage(id, "")
+    fun resetRecipeImage(id: String) = replaceRecipeImage(id, null)
+
     // ---------- custom recipes ----------
     fun saveCustom(recipe: Recipe) = store.update { u ->
         val r = recipe.copy(source = RecipeSource.CUSTOM)
         u.copy(custom = listOf(r) + u.custom.filter { it.id != r.id })
     }
 
-    fun deleteCustom(id: String) = store.update { u ->
-        u.copy(custom = u.custom.filter { it.id != id }, folders = u.folders.mapValues { (_, v) -> v - id })
+    fun deleteCustom(id: String) {
+        user.value.recipeImages[id]?.let { deleteRecipePhoto(app, it) }
+        deleteCustomData(id)
+    }
+
+    private fun deleteCustomData(id: String) = store.update { u ->
+        u.copy(custom = u.custom.filter { it.id != id }, folders = u.folders.mapValues { (_, v) -> v - id }, recipeImages = u.recipeImages - id)
     }
 
     // ---------- shopping list ----------

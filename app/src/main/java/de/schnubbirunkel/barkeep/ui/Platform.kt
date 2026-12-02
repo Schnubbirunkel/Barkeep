@@ -140,8 +140,41 @@ private fun loadBitmap(ctx: Context, uri: Uri, maxSide: Int = 1600): Bitmap? = r
     ctx.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
     var sample = 1
     while (maxOf(bounds.outWidth, bounds.outHeight) / sample > maxSide) sample *= 2
-    ctx.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = sample }) }
+    val bmp = ctx.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = sample }) }
+        ?: return@runCatching null
+    // camera photos are often stored sideways with an EXIF rotation tag
+    val degrees = runCatching {
+        ctx.contentResolver.openInputStream(uri)?.use {
+            when (android.media.ExifInterface(it).getAttributeInt(android.media.ExifInterface.TAG_ORIENTATION, android.media.ExifInterface.ORIENTATION_NORMAL)) {
+                android.media.ExifInterface.ORIENTATION_ROTATE_90 -> 90f
+                android.media.ExifInterface.ORIENTATION_ROTATE_180 -> 180f
+                android.media.ExifInterface.ORIENTATION_ROTATE_270 -> 270f
+                else -> 0f
+            }
+        } ?: 0f
+    }.getOrDefault(0f)
+    if (degrees == 0f) bmp
+    else Bitmap.createBitmap(bmp, 0, 0, bmp.width, bmp.height, android.graphics.Matrix().apply { postRotate(degrees) }, true)
 }.getOrNull()
+
+// ------------------------------------------------------------------ own recipe pictures
+/** Stores an own photo for a recipe in the app's files and returns its URI (new name each time, so no stale cache). */
+suspend fun saveRecipePhoto(app: android.app.Application, photo: Photo, id: String): String = withContext(Dispatchers.IO) {
+    val dir = File(app.filesDir, "recipe_photos").apply { mkdirs() }
+    val scale = 1280f / maxOf(photo.width, photo.height)
+    val b = if (scale < 1f) Bitmap.createScaledBitmap(photo, (photo.width * scale).toInt(), (photo.height * scale).toInt(), true) else photo
+    val f = File(dir, id.replace(Regex("[^a-zA-Z0-9_.-]"), "_") + "_" + System.currentTimeMillis() + ".jpg")
+    f.outputStream().use { if (!b.compress(Bitmap.CompressFormat.JPEG, 86, it)) throw java.io.IOException("JPEG") }
+    Uri.fromFile(f).toString()
+}
+
+/** Deletes an own recipe photo stored by [saveRecipePhoto]; other URIs are left alone. */
+fun deleteRecipePhoto(app: android.app.Application, uri: String) {
+    val dir = File(app.filesDir, "recipe_photos")
+    val path = runCatching { Uri.parse(uri).path }.getOrNull() ?: return
+    val f = File(path)
+    if (uri.startsWith("file:") && f.parentFile?.canonicalPath == dir.canonicalPath) f.delete()
+}
 
 // ------------------------------------------------------------------ in-app updates
 /** Android installs updates itself; the web version is updated by its service worker. */

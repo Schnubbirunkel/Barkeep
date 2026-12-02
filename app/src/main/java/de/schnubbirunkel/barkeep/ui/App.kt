@@ -110,6 +110,7 @@ fun BarkeepApp(vm: AppViewModel, start: String = Routes.DISCOVER, nav: NavHostCo
     // Screens sit directly on the liquid background (no opaque Surface), so set the text colour explicitly.
     CompositionLocalProvider(
         LocalSnackbar provides snackbar, LocalBottomBarSpace provides barSpace,
+        LocalRecipeImages provides user.recipeImages,
         androidx.compose.material3.LocalContentColor provides androidx.compose.material3.MaterialTheme.colorScheme.onSurface,
     ) {
         ProvideHero {

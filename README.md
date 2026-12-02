@@ -19,7 +19,7 @@
   - **Community-Sammlung** (~7.000 Rezepte, nur für den privaten Gebrauch – siehe unten)
 - **KI-Fotoerkennung** mit eigenem API-Schlüssel (Google Gemini, Claude oder OpenAI): Cocktail fotografieren → Name, Geschichte, Rezept; Zutaten fotografieren → ab in die Bar.
 - **Einsteiger & Profis** – Schritt-für-Schritt-Modus, Technik-Tipps, ml/cl/oz-Umrechnung, Skalierung nach Portionen oder Zielmenge (Batching), Ersatz-Zutaten mit Geschmackshinweis.
-- **Eigene Rezepte** – neu anlegen oder bestehende anpassen.
+- **Eigene Rezepte** – neu anlegen oder bestehende anpassen. **Eigene Bilder** für jeden Cocktail (Kamera, Galerie oder Bildlink).
 - **Favoriten in Ordnern**, **Einkaufsliste** (teilen, „gekauft → in meine Bar“), **Zufalls-Drink**, **Drink des Tages**, **Saisonales**, **ähnliche Drinks**, **Food-Pairing**.
 - Deutsch & Englisch, Sprache in der App umschaltbar. Keine Werbung, kein Konto, keine Tracker.
 
@@ -78,7 +78,7 @@ haben eine eigene Web-Version unter `web/src/wasmJsMain/kotlin/web/`.
 <img src="docs/screenshots/en/5_search.png" width="200">
 </p>
 
-Barkeep is a free cocktail app: manage your home bar (barcode scanner via Open Food Facts, fill levels, fresh ingredients), see what you can make right now, browse a bilingual built-in recipe collection plus optional TheCocktailDB (offline) and a community collection (private use), identify drinks or ingredients from a photo using your own Gemini/Claude/OpenAI key, scale and batch recipes, get substitutes, food pairings, folders, a shopping list and a step-by-step mode. German & English UI.
+Barkeep is a free cocktail app: manage your home bar (barcode scanner via Open Food Facts, fill levels, fresh ingredients), see what you can make right now, browse a bilingual built-in recipe collection plus optional TheCocktailDB (offline) and a community collection (private use), identify drinks or ingredients from a photo using your own Gemini/Claude/OpenAI key, scale and batch recipes, use your own photos for any drink, get substitutes, food pairings, folders, a shopping list and a step-by-step mode. German & English UI.
 
 **iPhone / iPad / browser:** open <https://schnubbirunkel.github.io/Barkeep/> in Safari → Share → *Add to Home Screen*
 (iOS 18.2+). It runs full-screen and works offline after the first load.
