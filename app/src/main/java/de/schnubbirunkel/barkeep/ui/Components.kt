@@ -421,22 +421,25 @@ fun CategoryArt(category: String, modifier: Modifier = Modifier) {
     }
 }
 
-/** Cut-out picture (transparent PNG) on the glass tile, or the drawn illustration. */
+/** Transparent picture on the glass tile; tries each URL in turn, then the drawn illustration. */
 @Composable
-private fun CutoutOrArt(url: String?, category: String, modifier: Modifier, corner: Dp) {
+private fun CutoutOrArt(urls: List<String>, category: String, modifier: Modifier, corner: Dp) {
     Box(modifier.clip(RoundedCornerShape(corner)).background(glassFill(true)), contentAlignment = Alignment.Center) {
-        var failed by remember(url) { mutableStateOf(false) }
-        if (url != null && !failed) {
-            AsyncImage(url, null, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize().padding(5.dp), onError = { failed = true })
+        var index by remember(urls) { mutableStateOf(0) }
+        if (index < urls.size) {
+            val emoji = "fluentui-emoji" in urls[index]
+            AsyncImage(urls[index], null, contentScale = ContentScale.Fit,
+                modifier = Modifier.fillMaxSize().padding(if (emoji) 9.dp else 5.dp), onError = { index++ })
         } else CategoryArt(category, Modifier.fillMaxSize().padding(6.dp))
     }
 }
 
-/** Picture of an ingredient: TheCocktailDB cut-out (exact match) or a drawn illustration. */
+/** Picture of an ingredient: TheCocktailDB cut-out (exact match), else a Fluent 3D emoji, else a drawing. */
 @Composable
 fun IngredientImage(vm: AppViewModel, key: String, modifier: Modifier = Modifier, corner: Dp = 14.dp) {
     val images by vm.images.collectAsState()
-    CutoutOrArt(images.forIngredient(key), vm.catalog.category(key), modifier, corner)
+    val urls = remember(key, images) { listOfNotNull(images.forIngredient(key), de.schnubbirunkel.barkeep.data.EmojiArt.forKey(key, vm.catalog)) }
+    CutoutOrArt(urls, vm.catalog.category(key), modifier, corner)
 }
 
 /** Bottle picture: a photo the user picked, else the brand's cut-out, else the ingredient's. */
@@ -450,7 +453,10 @@ fun BottleImage(vm: AppViewModel, bottle: de.schnubbirunkel.barkeep.data.Bottle,
             AsyncImage(own, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
         }
     } else {
-        val url = own ?: images.forBrand(bottle.brand, bottle.name, bottle.ingredientId) ?: images.forIngredient(bottle.ingredientId)
-        CutoutOrArt(url, vm.catalog.category(bottle.ingredientId), modifier, corner)
+        val urls = remember(bottle, images) {
+            listOfNotNull(own ?: images.forBrand(bottle.brand, bottle.name, bottle.ingredientId) ?: images.forIngredient(bottle.ingredientId),
+                de.schnubbirunkel.barkeep.data.EmojiArt.forKey(bottle.ingredientId, vm.catalog))
+        }
+        CutoutOrArt(urls, vm.catalog.category(bottle.ingredientId), modifier, corner)
     }
 }
