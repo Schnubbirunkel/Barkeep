@@ -1,4 +1,6 @@
-## Barkeep 1.11 – Echte Produktbilder, freigestellt
+## Barkeep 1.11.1 – Echte Produktbilder, freigestellt
+
+**1.11.1:** „Speichern“ steht in den Flaschen-Dialogen jetzt oben – auch bei langer Bildauswahl immer erreichbar. / Save button moved to the top of the bottle dialogs.
 
 **Deutsch**
 - **Echte Bilder statt Symbole:** Für Flaschen und Zutaten sucht Barkeep jetzt echte Produktfotos und **stellt sie direkt auf dem Handy frei** (Google ML Kit, offline, ohne Schlüssel) – sie liegen dann wie die TheCocktailDB-Freisteller ohne Hintergrund auf den Glas-Kacheln.

@@ -42,6 +42,7 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -343,9 +344,14 @@ private fun EditBottleDialog(vm: AppViewModel, b: Bottle, onDismiss: () -> Unit)
     var changeImage by remember { mutableStateOf(false) }
     AlertDialog(
         onDismissRequest = { vm.updateBottle(b.copy(fill = fill.toInt(), imageUrl = image)); onDismiss() },
-        title = { Text(listOf(b.brand, b.name).filter { it.isNotBlank() }.distinct().joinToString(" ")) },
+        title = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(listOf(b.brand, b.name).filter { it.isNotBlank() }.distinct().joinToString(" "), modifier = Modifier.weight(1f))
+                Button(onClick = { vm.updateBottle(b.copy(fill = fill.toInt(), imageUrl = image)); onDismiss() }) { Text(stringResource(R.string.save)) }
+            }
+        },
         text = {
-            Column {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     BottleImage(vm, b.copy(imageUrl = image), Modifier.size(64.dp), corner = 14.dp)
                     Spacer(Modifier.width(12.dp))
@@ -362,7 +368,7 @@ private fun EditBottleDialog(vm: AppViewModel, b: Bottle, onDismiss: () -> Unit)
                 }
             }
         },
-        confirmButton = { TextButton(onClick = { vm.updateBottle(b.copy(fill = fill.toInt(), imageUrl = image)); onDismiss() }) { Text(stringResource(R.string.save)) } },
+        confirmButton = {},
         dismissButton = { IconButton(onClick = { confirm = true }) { Icon(Icons.Filled.Delete, stringResource(R.string.delete)) } },
     )
     if (confirm) AlertDialog(
@@ -386,7 +392,13 @@ fun BottleDialog(
     var picking by remember { mutableStateOf(initialIngredient == null && info != null) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(title) },
+        // Save sits at the top: the picture and ingredient lists can make the dialog taller than the screen
+        title = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(title, modifier = Modifier.weight(1f))
+                Button(enabled = ing != null, onClick = { ing?.let { onSave(name.trim(), brand.trim(), it, image) } }) { Text(stringResource(R.string.save)) }
+            }
+        },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 info?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant); Spacer(Modifier.padding(4.dp)) }
@@ -413,10 +425,7 @@ fun BottleDialog(
                 }
             }
         },
-        confirmButton = {
-            TextButton(enabled = ing != null, onClick = { ing?.let { onSave(name.trim(), brand.trim(), it, image) } }) { Text(stringResource(R.string.save)) }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
     )
 }
 
