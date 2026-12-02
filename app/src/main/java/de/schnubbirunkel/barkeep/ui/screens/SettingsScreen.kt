@@ -134,6 +134,15 @@ fun SettingsScreen(vm: AppViewModel, nav: NavController) {
                 }
             }
 
+            if (de.schnubbirunkel.barkeep.ui.SUPPORTS_CUTOUTS) {
+                val resetMsg = stringResource(R.string.pictures_reset_done)
+                SectionTitle(stringResource(R.string.pictures_title))
+                Text(stringResource(R.string.pictures_info, user.cutouts.count { it.value.isNotEmpty() }), style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 20.dp))
+                TextButton(onClick = { vm.resetPictures(); scope.launch { snackbar.showSnackbar(resetMsg) } }, modifier = Modifier.padding(horizontal = 8.dp)) {
+                    Text(stringResource(R.string.pictures_reset))
+                }
+            }
             SectionTitle(stringResource(R.string.settings_data))
             TextButton(onClick = {
                 exportData(vm.exportData())

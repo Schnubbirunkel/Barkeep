@@ -100,8 +100,10 @@ class ProductImages(names: List<String>, private val catalog: Catalog) {
         suspend fun wikipediaPhoto(c: CatalogIngredient): String? {
             for ((lang, t) in listOf("en" to c.en, "de" to c.de)) {
                 val title = t.replace(Regex("\\(.*?\\)"), "").trim().replace(' ', '_')
-                val res = runCatching { Http.get("https://$lang.wikipedia.org/api/rest_v1/page/summary/${urlEncode(title)}", timeoutMs = 10000) }.getOrNull() ?: continue
-                if (!res.ok) continue
+                // network errors propagate (retry later); a missing article just means "no photo"
+                val res = Http.get("https://$lang.wikipedia.org/api/rest_v1/page/summary/${urlEncode(title)}", timeoutMs = 10000)
+                if (res.code == 404) continue
+                if (!res.ok) throw IllegalStateException("HTTP ${res.code}")
                 val o = runCatching { AppJson.parseToJsonElement(res.body).jsonObject }.getOrNull() ?: continue
                 if ((o["type"] as? JsonPrimitive)?.contentOrNull == "disambiguation") continue
                 val img = ((o["originalimage"] as? JsonObject)?.get("source") as? JsonPrimitive)?.contentOrNull

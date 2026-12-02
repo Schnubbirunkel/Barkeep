@@ -223,6 +223,10 @@
     <string name="settings_import">Aus Zwischenablage importieren</string>
     <string name="import_ok">Daten importiert</string>
     <string name="import_fail">Zwischenablage enthält kein Barkeep-Backup</string>
+    <string name="pictures_title">Bilder</string>
+    <string name="pictures_info">%1$d Produktbilder auf diesem Handy freigestellt.</string>
+    <string name="pictures_reset">Bilder neu suchen</string>
+    <string name="pictures_reset_done">Bilder werden im Hintergrund neu gesucht.</string>
     <string name="settings_updates">Updates</string>
     <string name="update_auto">Automatisch nach Updates suchen</string>
     <string name="update_auto_sub">Beim Start, höchstens zweimal am Tag (GitHub-Releases)</string>

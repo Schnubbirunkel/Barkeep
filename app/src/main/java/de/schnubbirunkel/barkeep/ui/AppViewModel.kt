@@ -516,6 +516,16 @@ class AppViewModel @JvmOverloads constructor(
     private val cutoutQueued = HashSet<String>()
     private var lastProductSearch = 0L
 
+    /** Settings → "Search pictures again": forgets all found/failed pictures and the cut-out list. */
+    fun resetPictures() {
+        cutoutQueued.clear()
+        store.update { it.copy(cutouts = emptyMap(), cutoutNames = emptyList()) }
+        if (autoDownload) viewModelScope.launch {
+            runCatching { de.schnubbirunkel.barkeep.data.ProductImages.loadNames(user.value.settings.cocktailDbKey) }
+                .onSuccess { names -> if (names.isNotEmpty()) store.update { it.copy(cutoutNames = names) } }
+        }
+    }
+
     /** Asks for a cut-out of "ing:<key>" or "bottle:<id>" (once; result is stored in the user data). */
     fun requestCutout(id: String) {
         if (!SUPPORTS_CUTOUTS || !autoDownload || id in user.value.cutouts || !cutoutQueued.add(id)) return
@@ -525,8 +535,12 @@ class AppViewModel @JvmOverloads constructor(
     init {
         if (SUPPORTS_CUTOUTS && autoDownload) viewModelScope.launch {
             for (id in cutoutQueue) {
-                val result = runCatching { findCutout(id) }.getOrNull()
-                if (result != null || id !in user.value.cutouts) store.update { it.copy(cutouts = it.cutouts + (id to (result ?: ""))) }
+                if (id !in cutoutQueued || id in user.value.cutouts) continue // reset meanwhile / already done
+                runCatching { findCutout(id) }
+                    // found, or searched successfully without a suitable picture -> remember
+                    .onSuccess { result -> store.update { it.copy(cutouts = it.cutouts + (id to (result ?: ""))) } }
+                    // network / ML Kit trouble: not final, try again next time the picture is shown
+                    .onFailure { cutoutQueued.remove(id) }
             }
         }
     }
@@ -536,7 +550,7 @@ class AppViewModel @JvmOverloads constructor(
         val wait = lastProductSearch + 7000 - nowMillis()
         if (wait > 0) delay(wait)
         lastProductSearch = nowMillis()
-        return runCatching { barcodeLookup.search(q, 20) }.getOrDefault(emptyList())
+        return barcodeLookup.search(q, 20) // errors propagate: a failed search is not "nothing found"
     }
 
     private fun tokens(s: String) = Catalog.spelling(Catalog.norm(s)).split(' ', '-', '\'').filter { it.length > 2 }

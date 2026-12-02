@@ -217,22 +217,29 @@ const val SUPPORTS_CUTOUTS = true
 
 /**
  * Downloads a product/ingredient photo, removes the background, trims it and stores a PNG.
- * Returns a file URI for Coil, or null if no clear subject was found.
+ * Returns a file URI for Coil, or null if the photo has no clear subject.
+ * Throws on network or ML Kit problems so the caller can try again later.
  */
 suspend fun createCutout(app: android.app.Application, imageUrl: String, id: String): String? = withContext(Dispatchers.IO) {
     val dir = File(app.filesDir, "cutouts").apply { mkdirs() }
     val out = File(dir, id.replace(Regex("[^a-zA-Z0-9_.-]"), "_") + ".png")
-    val bytes = runCatching {
+    val bytes = run {
         val c = (java.net.URL(imageUrl).openConnection() as java.net.HttpURLConnection).apply {
             connectTimeout = 15000; readTimeout = 20000; instanceFollowRedirects = true
             setRequestProperty("User-Agent", "Barkeep-Android - https://github.com/Schnubbirunkel/Barkeep")
         }
-        try { if (c.responseCode in 200..299) c.inputStream.use { it.readBytes() } else null } finally { c.disconnect() }
-    }.getOrNull() ?: return@withContext null
+        try {
+            when (c.responseCode) {
+                in 200..299 -> c.inputStream.use { it.readBytes() }
+                404, 410 -> null // picture gone: not suitable
+                else -> throw java.io.IOException("HTTP ${c.responseCode}")
+            }
+        } finally { c.disconnect() }
+    } ?: return@withContext null
     val src = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: return@withContext null
     val scale = 768f / maxOf(src.width, src.height)
     val input = if (scale < 1f) Bitmap.createScaledBitmap(src, (src.width * scale).toInt(), (src.height * scale).toInt(), true) else src
-    val fg = segmentForeground(input) ?: return@withContext null
+    val fg = segmentForeground(input) ?: return@withContext null // throws if ML Kit is not ready
     val trimmed = trimTransparent(fg, input.width * input.height) ?: return@withContext null
     out.outputStream().use { trimmed.compress(Bitmap.CompressFormat.PNG, 100, it) }
     Uri.fromFile(out).toString() + "?v=" + out.lastModified()
@@ -242,8 +249,10 @@ private suspend fun segmentForeground(b: Bitmap): Bitmap? = kotlinx.coroutines.s
     val options = com.google.mlkit.vision.segmentation.subject.SubjectSegmenterOptions.Builder().enableForegroundBitmap().build()
     val client = com.google.mlkit.vision.segmentation.subject.SubjectSegmentation.getClient(options)
     client.process(com.google.mlkit.vision.common.InputImage.fromBitmap(b, 0))
-        .addOnSuccessListener { r -> if (cont.isActive) cont.resumeWith(Result.success(r.foregroundBitmap)) }
-        .addOnFailureListener { if (cont.isActive) cont.resumeWith(Result.success(null)) }
+        .addOnSuccessListener { r ->
+            if (cont.isActive) cont.resumeWith(Result.success(r.foregroundBitmap)) // null = no subject
+        }
+        .addOnFailureListener { e -> if (cont.isActive) cont.resumeWith(Result.failure(e)) }
 }
 
 /** Crops to the visible subject; rejects results where almost nothing (or everything) survived. */

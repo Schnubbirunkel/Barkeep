@@ -1,4 +1,6 @@
-## Barkeep 1.11.1 – Echte Produktbilder, freigestellt
+## Barkeep 1.11.2 – Echte Produktbilder, freigestellt
+
+**1.11.2:** Einstellungen → Bilder → „Bilder neu suchen“. Fehlgeschlagene Suchen (kein Internet, Freistell-Modul noch nicht geladen) werden nicht mehr als „nichts gefunden“ gespeichert, sondern beim nächsten Anzeigen erneut versucht. / “Search pictures again” in Settings; failed searches are retried instead of being stored as “nothing found”.
 
 **1.11.1:** „Speichern“ steht in den Flaschen-Dialogen jetzt oben – auch bei langer Bildauswahl immer erreichbar. / Save button moved to the top of the bottle dialogs.
 

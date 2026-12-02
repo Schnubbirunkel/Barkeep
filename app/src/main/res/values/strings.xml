@@ -223,6 +223,10 @@
     <string name="settings_import">Import from clipboard</string>
     <string name="import_ok">Data imported</string>
     <string name="import_fail">Clipboard does not contain a Barkeep backup</string>
+    <string name="pictures_title">Pictures</string>
+    <string name="pictures_info">%1$d product pictures cut out on this phone.</string>
+    <string name="pictures_reset">Search pictures again</string>
+    <string name="pictures_reset_done">Pictures will be searched again in the background.</string>
     <string name="settings_updates">Updates</string>
     <string name="update_auto">Check for updates automatically</string>
     <string name="update_auto_sub">On start, at most twice a day (GitHub Releases)</string>
