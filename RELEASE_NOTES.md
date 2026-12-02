@@ -1,10 +1,10 @@
-## Barkeep 1.7 – Updates direkt in der App
+## Barkeep 1.8 – Bilder für deine Bar
 
 **Deutsch**
-- **In-App-Updates:** Barkeep prüft beim Start (höchstens zweimal am Tag) die GitHub-Releases. Gibt es eine neue Version, erscheint ein Hinweis mit den Neuerungen – „Jetzt aktualisieren“ lädt die APK und öffnet den Android-Installer. Bar, Favoriten und Rezepte bleiben erhalten.
-- Beim ersten Update fragt Android einmalig, ob Barkeep Apps installieren darf.
-- Einstellungen → Updates: automatische Prüfung an/aus, „Jetzt nach Updates suchen“
-- „Diese Version überspringen“ und Link zur Release-Seite im Update-Hinweis
+- **Raster- oder Listenansicht** in „Meine Bar“ – umschalten oben rechts, die Wahl bleibt gespeichert. Im Raster öffnet ein Tipp die Zutat mit ihren Flaschen.
+- **Bilder für alle Produkte, automatisch:** Zutaten bekommen Freisteller-Bilder (TheCocktailDB) bzw. Wikipedia-Fotos; Flaschen ohne Bild bekommen ihr Produktfoto aus Open Food Facts (im Hintergrund, nacheinander).
+- **„Flasche hinzufügen“ mit Produktbildern:** Beim Tippen von Name/Marke erscheinen passende Produkte mit Bild – antippen übernimmt Name, Marke, Bild und die passende Zutat.
+- **Bild ändern** im Flaschen-Dialog
 
 **English**
-- In-app updates from GitHub Releases: automatic check on start (max. twice a day), release notes, one-tap download & install (data is kept); manual check and auto-check toggle in Settings
+- Grid or list view in My Bar · automatic pictures for all ingredients (TheCocktailDB / Wikipedia) and bottles (Open Food Facts) · “Add bottle” suggests product pictures while typing to pick the exact product · change a bottle's picture

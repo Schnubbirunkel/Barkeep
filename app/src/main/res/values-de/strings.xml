@@ -175,6 +175,14 @@
     <string name="for_you">Für dich</string>
     <string name="for_you_empty">Tippe bei Drinks, die dir schmecken, aufs ♥ – hier erscheinen dann passende Vorschläge.</string>
     <string name="because_you_like">Weil du %1$s magst</string>
+    <string name="bar_view_grid">Rasteransicht</string>
+    <string name="bar_view_list">Listenansicht</string>
+    <string name="product_which">Welches Produkt genau?</string>
+    <string name="product_type_hint">Name oder Marke eingeben, um Produktbilder zu sehen.</string>
+    <string name="product_searching">Suche Produktbilder…</string>
+    <string name="product_none">Keine Produktbilder gefunden – es wird das Zutatenbild verwendet.</string>
+    <string name="product_failed">Produktsuche gerade nicht erreichbar.</string>
+    <string name="product_change_image">Bild ändern</string>
     <string name="tab_stock">Bestand</string>
     <string name="stock_have">In meiner Bar (%1$d)</string>
     <string name="stock_add_more">Zutaten hinzufügen</string>

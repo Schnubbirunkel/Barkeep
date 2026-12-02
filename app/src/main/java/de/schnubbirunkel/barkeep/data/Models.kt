@@ -91,6 +91,8 @@ data class Settings(
     val autoDownloadTried: Boolean = false,
     /** Look for app updates on start (at most every 12 h). */
     val autoUpdateCheck: Boolean = true,
+    /** "My bar" shown as grid instead of list. */
+    val barGrid: Boolean = false,
     val lastUpdateCheck: Long = 0,
     /** Version the user chose to skip in the update dialog. */
     val skippedVersion: String = "",
@@ -109,6 +111,8 @@ data class UserData(
     val bottles: List<Bottle> = emptyList(),
     /** Barcode -> ingredient id chosen by the user for products the lookup did not know. */
     val barcodeMap: Map<String, String> = emptyMap(),
+    /** Found pictures per ingredient key ("" = nothing found, don't search again). */
+    val ingredientImages: Map<String, String> = emptyMap(),
     val settings: Settings = Settings(),
     val onboarded: Boolean = false,
 ) {

@@ -41,6 +41,30 @@ class BarcodeLookup(private val catalog: Catalog) {
         }
     }
 
+    /**
+     * Free-text product search (Open Food Facts) for picking the exact bottle by its picture.
+     * Results without a picture are dropped. OFF allows ~10 searches/minute – callers debounce.
+     */
+    suspend fun search(query: String, size: Int = 24): List<ProductInfo> {
+        val q = query.trim()
+        if (q.length < 2) return emptyList()
+        val url = "https://world.openfoodfacts.org/cgi/search.pl?search_terms=${urlEncode(q)}&search_simple=1&action=process&json=1" +
+            "&page_size=$size&fields=code,product_name,product_name_de,product_name_en,brands,categories_tags,quantity,image_front_small_url,image_front_url"
+        val res = Http.get(url, timeoutMs = 20000)
+        if (!res.ok) throw IllegalStateException("HTTP ${res.code}")
+        val products = AppJson.parseToJsonElement(res.body).jsonObject["products"] as? JsonArray ?: return emptyList()
+        return products.mapNotNull { el ->
+            val p = el as? JsonObject ?: return@mapNotNull null
+            fun s(k: String) = (p[k] as? JsonPrimitive)?.contentOrNull?.trim().orEmpty()
+            val img = s("image_front_small_url").ifEmpty { s("image_front_url") }.ifEmpty { return@mapNotNull null }
+            val name = s("product_name_de").ifEmpty { s("product_name") }.ifEmpty { s("product_name_en") }
+            val brand = s("brands").split(',').firstOrNull()?.trim().orEmpty()
+            if (name.isEmpty() && brand.isEmpty()) return@mapNotNull null
+            val cats = (p["categories_tags"] as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull } ?: emptyList()
+            ProductInfo(s("code"), name.ifEmpty { brand }, brand, cats, parseQuantity(s("quantity")), img, guess(cats, "$name $brand"))
+        }.distinctBy { it.imageUrl }
+    }
+
     /** Maps Open Food Facts categories and the product name to an ingredient key. */
     fun guess(categories: List<String>, name: String): String? {
         val n = " " + Catalog.norm(name) + " "

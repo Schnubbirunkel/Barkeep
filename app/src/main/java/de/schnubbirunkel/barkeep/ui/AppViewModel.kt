@@ -481,4 +481,42 @@ class AppViewModel @JvmOverloads constructor(
         val st = user.value.settings
         if (autoDownload && SUPPORTS_APP_UPDATE && st.autoUpdateCheck && nowMillis() - st.lastUpdateCheck > 12 * 3600_000L) checkForUpdates(manual = false)
     }
+
+    // ---------- pictures for ingredients & bottles ----------
+    fun saveIngredientImage(key: String, url: String) {
+        if (user.value.ingredientImages[key] == url) return
+        store.update { it.copy(ingredientImages = it.ingredientImages + (key to url)) }
+    }
+
+    private val wikiInFlight = HashSet<String>()
+
+    /** Called when no TheCocktailDB picture exists: try Wikipedia, remember the result (also "none"). */
+    fun findWikiImage(key: String) {
+        if (key in user.value.ingredientImages || !wikiInFlight.add(key)) return
+        viewModelScope.launch {
+            val url = runCatching { de.schnubbirunkel.barkeep.data.ProductImages.wikipedia(key, catalog) }.getOrNull()
+            saveIngredientImage(key, url.orEmpty())
+            wikiInFlight.remove(key)
+        }
+    }
+
+    suspend fun searchProducts(query: String): List<de.schnubbirunkel.barkeep.data.ProductInfo> = barcodeLookup.search(query)
+
+    private var bottleImageJob: kotlinx.coroutines.Job? = null
+
+    /** Looks up product photos for bottles that have none – slowly, Open Food Facts allows ~10 searches/min. */
+    fun fillBottleImages() {
+        if (bottleImageJob?.isActive == true) return
+        bottleImageJob = viewModelScope.launch {
+            val todo = user.value.bottles.filter { it.imageUrl == null }
+            for ((i, b) in todo.withIndex()) {
+                if (i > 0) delay(7000)
+                val q = listOf(b.brand, b.name).filter { it.isNotBlank() }.distinct().joinToString(" ")
+                val found = runCatching { barcodeLookup.search(q, 10) }.getOrNull() ?: continue
+                val best = found.firstOrNull { it.ingredientId == b.ingredientId } ?: found.firstOrNull()
+                val cur = user.value.bottles.firstOrNull { it.id == b.id } ?: continue
+                if (cur.imageUrl == null) updateBottle(cur.copy(imageUrl = best?.imageUrl ?: ""))
+            }
+        }
+    }
 }

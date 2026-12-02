@@ -59,6 +59,7 @@ abstract class ScreenshotBase(private val lang: String) {
     @Test fun discover() = shoot("1_discover", null)
     @Test fun detail() = shoot("2_detail", Routes.recipe("whiskey_sour"))
     @Test fun bar() = shoot("3_bar_bottles", Routes.bar(0))
+    @Test fun barGrid() = shoot("3b_bar_grid", Routes.bar(0)) { it.updateSettings { s -> s.copy(barGrid = true) } }
     @Test fun make() = shoot("4_what_can_i_make", Routes.bar(2))
     @Test fun search() = shoot("5_search", Routes.search(q = "whisky"))
     @Test fun favorites() = shoot("6_favorites", Routes.FAVORITES)

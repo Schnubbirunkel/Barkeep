@@ -23,6 +23,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -344,4 +350,56 @@ fun aiErrorText(message: String?): String {
         m == "NO_KEY" -> stringResource(R.string.scan_no_key)
         else -> m
     }
+}
+
+/**
+ * Picture of an ingredient: TheCocktailDB cut-out if one exists (tries several names),
+ * otherwise a Wikipedia thumbnail, otherwise a drawn bottle. Found URLs are cached in the user data.
+ */
+@Composable
+fun IngredientImage(vm: AppViewModel, key: String, modifier: Modifier = Modifier, corner: Dp = 14.dp) {
+    val user by vm.user.collectAsState()
+    val cached = user.ingredientImages[key]
+    val tint = MaterialTheme.colorScheme.primary
+    Box(modifier.clip(RoundedCornerShape(corner)).background(glassFill(true)), contentAlignment = Alignment.Center) {
+        @Composable
+        fun fallback() = BottleDrawing(tint.copy(alpha = 0.7f), 70, Modifier.fillMaxSize().padding(8.dp))
+        when {
+            cached == "" -> fallback()
+            cached != null -> AsyncImage(
+                model = cached, contentDescription = null,
+                contentScale = if ("thecocktaildb" in cached) ContentScale.Fit else ContentScale.Crop,
+                modifier = Modifier.fillMaxSize().padding(if ("thecocktaildb" in cached) 4.dp else 0.dp),
+            )
+            else -> {
+                val candidates = remember(key) {
+                    de.schnubbirunkel.barkeep.data.ProductImages.cocktailDbNames(key, vm.catalog).map { de.schnubbirunkel.barkeep.data.ProductImages.cocktailDbUrl(it) }
+                }
+                var index by remember(key) { mutableStateOf(0) }
+                if (index < candidates.size) {
+                    val url = candidates[index]
+                    AsyncImage(
+                        model = url, contentDescription = null, contentScale = ContentScale.Fit,
+                        modifier = Modifier.fillMaxSize().padding(4.dp),
+                        onSuccess = { vm.saveIngredientImage(key, url) },
+                        onError = { index++ },
+                    )
+                } else {
+                    LaunchedEffect(key) { vm.findWikiImage(key) }
+                    fallback()
+                }
+            }
+        }
+    }
+}
+
+/** Bottle picture: own product photo if known, otherwise the ingredient's picture. */
+@Composable
+fun BottleImage(vm: AppViewModel, bottle: de.schnubbirunkel.barkeep.data.Bottle, modifier: Modifier = Modifier, corner: Dp = 14.dp) {
+    val img = bottle.imageUrl
+    if (!img.isNullOrBlank()) {
+        Box(modifier.clip(RoundedCornerShape(corner)).background(Color.White.copy(alpha = 0.9f)), contentAlignment = Alignment.Center) {
+            AsyncImage(img, null, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize().padding(3.dp))
+        }
+    } else IngredientImage(vm, bottle.ingredientId, modifier, corner)
 }

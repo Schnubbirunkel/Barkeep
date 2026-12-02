@@ -35,6 +35,9 @@ class Catalog(file: CatalogFile) {
             .joinToString(" | "))
     }
 
+    /** Known aliases / brand names of an ingredient. */
+    fun aliasesOf(key: String): List<String> = aliasWordsByKey[key].orEmpty()
+
     /** A brand/alias of [key] that matches the query but is not part of its display name (shown as a hint). */
     fun matchedAlias(key: String, query: String): String? {
         val q = spelling(norm(query))
