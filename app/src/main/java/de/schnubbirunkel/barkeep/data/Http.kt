@@ -23,7 +23,7 @@ object Http {
                 connectTimeout = minOf(timeoutMs, 15000)
                 readTimeout = timeoutMs
                 instanceFollowRedirects = true
-                setRequestProperty("User-Agent", "Barkeep-Android - https://github.com/Schnubbirunkel/Barkeep")
+                setRequestProperty("User-Agent", "Barkeep/${de.schnubbirunkel.barkeep.BuildConfig.VERSION_NAME} (https://github.com/Schnubbirunkel/Barkeep; Android app)")
                 headers.forEach { (k, v) -> setRequestProperty(k, v) }
                 if (body != null) doOutput = true
             }

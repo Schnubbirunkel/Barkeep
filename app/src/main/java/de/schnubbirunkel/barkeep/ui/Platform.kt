@@ -261,7 +261,7 @@ suspend fun createCutout(app: android.app.Application, imageUrl: String, id: Str
     } else run {
         val c = (java.net.URL(imageUrl).openConnection() as java.net.HttpURLConnection).apply {
             connectTimeout = 15000; readTimeout = 20000; instanceFollowRedirects = true
-            setRequestProperty("User-Agent", "Barkeep-Android - https://github.com/Schnubbirunkel/Barkeep")
+            setRequestProperty("User-Agent", "Barkeep/${de.schnubbirunkel.barkeep.BuildConfig.VERSION_NAME} (https://github.com/Schnubbirunkel/Barkeep; Android app)")
         }
         try {
             when (c.responseCode) {

@@ -24,7 +24,6 @@ object BottlePictures {
     const val COMMONS = "Wikimedia Commons"
     const val OFF = "Open Food Facts"
 
-    private const val ANY_DRINK = "(whisky OR whiskey OR gin OR rum OR vodka OR tequila OR liqueur OR brandy OR wine OR aperitif OR bitters)"
     private val BAD = Regex(
         "hydraulic|car jack|costume|portrait|logo|\\bmap\\b|distillery|brennerei|factory|\\btour\\b|\\bshop|\\bstore|supermarket|market|museum|" +
             "advert|poster|\\bsign\\b|truck|building|street|\\blabel\\b|cocktail|glass of|\\bmenu\\b|festival|people|\\bman\\b|woman|crowd"
@@ -33,30 +32,40 @@ object BottlePictures {
     fun words(s: String): List<String> = Catalog.spelling(Catalog.norm(s)).replace("'", "")
         .replace(Regex("[^a-z0-9 ]"), " ").split(' ').filter { it.length > 1 }
 
-    /** "(whiskey OR whisky OR liquor)" for the ingredient the bottle counts as; any drink when unknown. */
-    fun kindFor(catalog: Catalog, ingredientId: String?): String {
-        val c = ingredientId?.let { catalog.get(it) } ?: return ANY_DRINK
-        val last = words(c.en.replace(Regex("\\(.*?\\)"), " ")).lastOrNull()
-        val cat = when (c.category) {
-            "spirit" -> "liquor"; "liqueur" -> "liqueur"; "wine" -> "wine"; "bitters" -> "bitters"
-            "syrup" -> "syrup"; "juice" -> "juice"; "mixer" -> "drink"; else -> null
+    /** One word for the kind of drink the bottle counts as ("whiskey", "gin", "liqueur"); null when unknown. */
+    fun kindFor(catalog: Catalog, ingredientId: String?): String? {
+        val c = ingredientId?.let { catalog.get(it) } ?: return null
+        return when (c.category) {
+            "liqueur" -> "liqueur"
+            "bitters" -> "bitters"
+            "spirit", "wine" -> words(c.en.replace(Regex("\\(.*?\\)"), " ")).lastOrNull()
+            else -> null
         }
-        val all = listOfNotNull(last, cat).flatMap { if (it == "whisky" || it == "whiskey") listOf("whisky", "whiskey") else listOf(it) }.distinct()
-        return if (all.isEmpty()) ANY_DRINK else all.joinToString(" OR ", "(", ")")
     }
 
     private fun cleanTitle(t: String) = t.removePrefix("File:").substringBeforeLast('.')
         .replace(Regex("\\(\\d{6,}\\)"), "").replace(Regex("\\s+"), " ").trim()
 
     /** One Commons query; throws on network trouble. */
+    /** Busy servers (429/5xx) get two more chances after a short pause. */
+    private suspend fun getWithRetry(url: String, timeoutMs: Int = 10000): HttpResponse {
+        var res = Http.get(url, timeoutMs = timeoutMs)
+        var wait = 1200L
+        repeat(2) {
+            if (res.code != 429 && res.code < 500) return res
+            kotlinx.coroutines.delay(wait); wait *= 2
+            res = Http.get(url, timeoutMs = timeoutMs)
+        }
+        return res
+    }
+
     suspend fun commons(query: String, kind: String?, limit: Int = 24): List<PictureHit> {
         val search = listOfNotNull(query, kind, "bottle", "filetype:bitmap").joinToString(" ")
-        val res = Http.get(
+        val res = getWithRetry(
             "https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrnamespace=6" +
                 "&gsrlimit=$limit&prop=imageinfo&iiprop=url&iiurlwidth=500&gsrsearch=" + urlEncode(search),
-            timeoutMs = 10000,
         )
-        if (!res.ok) throw IllegalStateException("Commons HTTP ${res.code}")
+        if (!res.ok) throw PictureSearchException("Wikimedia: HTTP ${res.code}")
         val pages = AppJson.parseToJsonElement(res.body).jsonObject["query"]?.jsonObject?.get("pages")?.jsonObject?.values
             ?: return emptyList()
         val need = words(query)
@@ -76,21 +85,26 @@ object BottlePictures {
      * Commons with sensible fallbacks: full text + kind, then without the kind (only for longer names),
      * then shorter versions of the name ("Havana Club 7" -> "Havana Club"). Stops once there is enough.
      */
-    suspend fun searchCommons(query: String, kind: String): List<PictureHit> {
+    suspend fun searchCommons(query: String, kind: String?): List<PictureHit> {
         val ws = query.trim().split(Regex("\\s+")).filter { it.isNotBlank() }
         if (ws.isEmpty()) return emptyList()
-        val tries = buildList {
+        val tries = buildList<Pair<String, String?>> {
             add(query.trim() to kind)
-            if (query.trim().length >= 6) add(query.trim() to null)
+            if (kind != null && query.trim().length >= 6) add(query.trim() to null)
             if (ws.size > 2) add(ws.take(2).joinToString(" ") to kind)
             if (ws.size > 1 && ws[0].length >= 4) add(ws[0] to kind)
         }.distinct()
         val out = LinkedHashMap<String, PictureHit>()
         var error: Throwable? = null
         for ((q, k) in tries) {
-            runCatching { commons(q, k) }
-                .onSuccess { list -> list.forEach { h -> if (h.url !in out) out[h.url] = h } }
-                .onFailure { error = it }
+            try {
+                commons(q, k).forEach { h -> if (h.url !in out) out[h.url] = h }
+            } catch (e: kotlin.coroutines.cancellation.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                error = e
+                if (e is PictureSearchException) break // server says no: don't hammer it with more variants
+            }
             if (out.size >= 8) break
         }
         if (out.isEmpty() && error != null) throw error!!
@@ -105,12 +119,12 @@ object BottlePictures {
         val tags = listOfNotNull(offTag(query), ws.takeIf { it.size > 1 }?.let { offTag(it.take(2).joinToString(" ")) },
             ws.firstOrNull()?.takeIf { ws.size > 1 && it.length >= 4 }?.let(::offTag)).filter { it.length >= 3 }.distinct()
         for (tag in tags) {
-            val res = Http.get(
+            val res = getWithRetry(
                 "https://world.openfoodfacts.org/api/v2/search?brands_tags=${urlEncode(tag)}&categories_tags=en:alcoholic-beverages" +
                     "&fields=product_name,brands,image_front_url,image_front_small_url&page_size=24&sort_by=unique_scans_n",
                 timeoutMs = 9000,
             )
-            if (!res.ok) throw IllegalStateException("OFF HTTP ${res.code}")
+            if (!res.ok) throw PictureSearchException("Open Food Facts: HTTP ${res.code}")
             val hits = AppJson.parseToJsonElement(res.body).jsonObject["products"]?.jsonArray.orEmpty().mapNotNull { e ->
                 val p = e as? JsonObject ?: return@mapNotNull null
                 val url = (p["image_front_url"] ?: p["image_front_small_url"])?.jsonPrimitive?.contentOrNull ?: return@mapNotNull null
@@ -124,12 +138,21 @@ object BottlePictures {
         return emptyList()
     }
 
-    /** Both sources at once; only fails when both fail. */
-    suspend fun search(query: String, kind: String): List<PictureHit> = coroutineScope {
-        val a = async { runCatching { searchCommons(query, kind) } }
-        val b = async { runCatching { openFoodFacts(query) } }
+    /** Both sources at once; only fails when both fail (the message names both reasons). */
+    suspend fun search(query: String, kind: String?): List<PictureHit> = coroutineScope {
+        val a = async { try { Result.success(searchCommons(query, kind)) } catch (e: kotlin.coroutines.cancellation.CancellationException) { throw e } catch (e: Exception) { Result.failure(e) } }
+        val b = async { try { Result.success(openFoodFacts(query)) } catch (e: kotlin.coroutines.cancellation.CancellationException) { throw e } catch (e: Exception) { Result.failure(e) } }
         val ra = a.await(); val rb = b.await()
-        if (ra.isFailure && rb.isFailure) throw ra.exceptionOrNull()!!
+        if (ra.isFailure && rb.isFailure) {
+            throw PictureSearchException(listOf(ra, rb).joinToString(" · ") { reason(it.exceptionOrNull()!!) })
+        }
         ra.getOrDefault(emptyList()) + rb.getOrDefault(emptyList())
     }
+
+    fun reason(e: Throwable): String = when (e) {
+        is PictureSearchException -> e.message.orEmpty()
+        else -> (e::class.simpleName ?: "Error") + (e.message?.let { ": " + it.take(60) } ?: "")
+    }
 }
+
+class PictureSearchException(message: String) : Exception(message)

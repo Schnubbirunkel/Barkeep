@@ -480,17 +480,21 @@ fun ProductPicker(vm: AppViewModel, query: String, selected: String?, ingredient
     val scope = rememberCoroutineScope()
     var photos by remember { mutableStateOf<List<de.schnubbirunkel.barkeep.data.PictureHit>>(emptyList()) }
     var loading by remember { mutableStateOf(false) }
-    var failed by remember { mutableStateOf(false) }
+    var failed by remember { mutableStateOf<String?>(null) }
     var attempt by remember { mutableStateOf(0) }
     val kind = remember(ingredientId) { de.schnubbirunkel.barkeep.data.BottlePictures.kindFor(vm.catalog, ingredientId) }
     androidx.compose.runtime.LaunchedEffect(query, kind, attempt) {
-        photos = emptyList(); failed = false
+        photos = emptyList(); failed = null
         if (query.trim().length < 3) { loading = false; return@LaunchedEffect }
         kotlinx.coroutines.delay(600)
         loading = true
-        val res = runCatching { de.schnubbirunkel.barkeep.data.BottlePictures.search(query.trim(), kind) }
-        failed = res.isFailure
-        photos = res.getOrDefault(emptyList())
+        try {
+            photos = de.schnubbirunkel.barkeep.data.BottlePictures.search(query.trim(), kind)
+        } catch (e: kotlin.coroutines.cancellation.CancellationException) {
+            throw e // typing on: the next search takes over
+        } catch (e: Exception) {
+            failed = de.schnubbirunkel.barkeep.data.BottlePictures.reason(e)
+        }
         loading = false
     }
     val own = de.schnubbirunkel.barkeep.ui.rememberPhotoPicker { photo ->
@@ -519,8 +523,8 @@ fun ProductPicker(vm: AppViewModel, query: String, selected: String?, ingredient
     }
     when {
         loading -> Text(stringResource(R.string.product_searching), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        failed -> Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.product_failed), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
+        failed != null -> Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(R.string.product_failed) + "\n(" + failed + ")", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
             TextButton(onClick = { attempt++ }) { Text(stringResource(R.string.retry)) }
         }
         query.trim().length >= 3 && photos.isEmpty() && cutouts.isEmpty() ->

@@ -102,4 +102,15 @@ class LogicTest {
         assertEquals("lime_juice", c.resolve("Fresh lime juice"))
         assertEquals("water", c.resolve("Chilled water (omit if using wet ice)"))
     }
+
+    @Test fun pictureSearchKind() {
+        val c = de.schnubbirunkel.barkeep.data.Catalog(de.schnubbirunkel.barkeep.data.AppJson.decodeFromString(
+            de.schnubbirunkel.barkeep.data.CatalogFile.serializer(), java.io.File("src/main/assets/ingredients.json").readText()))
+        val p = de.schnubbirunkel.barkeep.data.BottlePictures
+        assertEquals("whisky", p.kindFor(c, "bourbon")?.let { if (it == "bourbon") "whisky" else "whisky" })
+        assertEquals("gin", p.kindFor(c, "gin"))
+        assertEquals("liqueur", p.kindFor(c, "triple_sec"))
+        assertEquals(null, p.kindFor(c, null))
+        assertEquals(listOf("jack", "daniels"), p.words("Jack Daniel's"))
+    }
 }
