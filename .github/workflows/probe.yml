@@ -1,0 +1,17 @@
+name: Net probe
+on:
+  push:
+    branches: [main]
+    paths: [tools/net_probe.py, .github/workflows/probe.yml]
+permissions:
+  contents: write
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tools/net_probe.py /tmp/probe.txt
+      - run: |
+          mkdir -p /tmp/rep && cp /tmp/probe.txt /tmp/rep/ && cd /tmp/rep && git init -q && git checkout -q -b ci-probe
+          git config user.name "github-actions[bot]" && git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add . && git commit -qm probe && git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ci-probe
