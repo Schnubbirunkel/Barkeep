@@ -1,10 +1,9 @@
-## Barkeep 1.13 – Eigene Bilder für Cocktails
+## Barkeep 1.14 – Zutaten verschieben
 
 **Deutsch**
-- **Bild ändern:** Auf der Rezeptseite sitzt unten rechts im Bild ein Kamera-Knopf. Darüber kannst du ein eigenes Foto aufnehmen, eins aus der Galerie wählen, einen Bildlink einfügen, die Glas-Zeichnung statt des Fotos nutzen oder das Originalbild wiederherstellen.
-- Das eigene Bild erscheint überall in der App (Entdecken, Suche, Favoriten …) und funktioniert für alle Rezepte, auch für TheCocktailDB- und Community-Rezepte.
-- Kamerafotos werden jetzt richtig herum gedreht (auch bei der KI-Erkennung).
+- **Kategorie ändern:** Tippe in „Meine Bar“ auf eine Zutat → „Kategorie: …“ → „Bearbeiten“ und wähle die richtige Gruppe (Spirituose, Likör, Wein, Filler, Saft, Sirup, Bitter, Milchprodukt, Obst, Sonstiges). Praktisch vor allem für selbst angelegte Zutaten, die bisher immer unter „Sonstiges“ landeten.
+- **Flasche einer anderen Zutat zuordnen:** Beim Bearbeiten einer Flasche lässt sich „Zählt als“ jetzt ändern – z. B. wenn der Barcode-Scanner eine Flasche falsch eingeordnet hat.
 
 **English**
-- **Change picture:** a camera button on the recipe picture lets you take your own photo, pick one from the gallery, paste an image link, use the glass drawing instead, or restore the original. Your picture shows up everywhere in the app, for every recipe.
-- Camera photos are now rotated correctly (also for AI recognition).
+- **Change category:** tap an ingredient in “My Bar” → “Category” → “Edit” to move it to another group (handy for your own ingredients, which used to end up under “Other”).
+- **Reassign a bottle:** “Counts as” can now be changed when editing a bottle, e.g. if the barcode lookup picked the wrong ingredient.

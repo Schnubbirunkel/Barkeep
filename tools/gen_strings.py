@@ -288,6 +288,8 @@ S = {
     "bottle_name": ("Name (e.g. brand & product)", "Name (z. B. Marke & Produkt)"),
     "bottle_brand": ("Brand", "Marke"),
     "bottle_counts_as": ("Counts as", "Zählt als"),
+    "stock_category": ("Category", "Kategorie"),
+    "stock_category_hint": ("Moves this ingredient to another group in your bar.", "Verschiebt die Zutat in eine andere Gruppe deiner Bar."),
     "bottle_choose_ingredient": ("Choose ingredient", "Zutat wählen"),
     "bottle_fill": ("Fill level %1$d%%", "Füllstand %1$d %%"),
     "bottle_empty_action": ("Empty → shopping list", "Leer → Einkaufsliste"),

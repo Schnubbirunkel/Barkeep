@@ -303,6 +303,13 @@ class AppViewModel @JvmOverloads constructor(
         if (old != null && old.imageUrl != b.imageUrl) cutoutQueued.remove("bottle:" + b.id)
         u.copy(bottles = u.bottles.map { if (it.id == b.id) b else it }, cutouts = cut)
     }
+    /** Category of an ingredient in the bar: the user's choice, else the catalog's. */
+    fun categoryOf(id: String, u: UserData = user.value): String = u.categories[id] ?: catalog.category(id)
+
+    fun setCategory(id: String, category: String) = store.update { u ->
+        u.copy(categories = if (category == catalog.category(id)) u.categories - id else u.categories + (id to category))
+    }
+
     fun removeBottle(id: Long) = store.update { u -> u.copy(bottles = u.bottles.filter { it.id != id }) }
 
     /** Marks the bottle empty, removes it and puts a refill on the shopping list. */

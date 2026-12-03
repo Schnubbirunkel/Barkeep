@@ -459,7 +459,7 @@ fun IngredientImage(vm: AppViewModel, key: String, modifier: Modifier = Modifier
             else -> emptyList() // pending: drawing
         }
     }
-    CutoutOrArt(urls, vm.catalog.category(key), modifier, corner)
+    CutoutOrArt(urls, vm.categoryOf(key), modifier, corner)
 }
 
 /** Bottle picture: its cut-out (brand from TheCocktailDB or own photo with background removed), else the ingredient's. */
@@ -473,9 +473,9 @@ fun BottleImage(vm: AppViewModel, bottle: de.schnubbirunkel.barkeep.data.Bottle,
     if (cut == null && (own != null && !de.schnubbirunkel.barkeep.data.ProductImages.isCutout(own) || brand == null))
         LaunchedEffect(bottle.id, own) { vm.requestCutout("bottle:${bottle.id}") }
     when {
-        !cut.isNullOrEmpty() -> CutoutOrArt(listOf(cut), vm.catalog.category(bottle.ingredientId), modifier, corner)
-        own != null && de.schnubbirunkel.barkeep.data.ProductImages.isCutout(own) -> CutoutOrArt(listOf(own), vm.catalog.category(bottle.ingredientId), modifier, corner)
-        brand != null -> CutoutOrArt(listOf(brand), vm.catalog.category(bottle.ingredientId), modifier, corner)
+        !cut.isNullOrEmpty() -> CutoutOrArt(listOf(cut), vm.categoryOf(bottle.ingredientId), modifier, corner)
+        own != null && de.schnubbirunkel.barkeep.data.ProductImages.isCutout(own) -> CutoutOrArt(listOf(own), vm.categoryOf(bottle.ingredientId), modifier, corner)
+        brand != null -> CutoutOrArt(listOf(brand), vm.categoryOf(bottle.ingredientId), modifier, corner)
         own != null -> Box(modifier.clip(RoundedCornerShape(corner)).background(Color.White), contentAlignment = Alignment.Center) {
             AsyncImage(own, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
         }

@@ -166,7 +166,7 @@ private fun StockTab(vm: AppViewModel, nav: NavController) {
         // ---- what I have ----
         item(key = "have") { SectionTitle(stringResource(R.string.stock_have, user.available.size)) }
         if (user.available.isEmpty()) item { EmptyHint(stringResource(R.string.bar_empty)) }
-        val ownedByCat = owned.sortedBy { catalog.name(it, lang) }.groupBy { catalog.category(it) }
+        val ownedByCat = owned.sortedBy { catalog.name(it, lang) }.groupBy { vm.categoryOf(it, user) }
         Catalog.CATEGORY_ORDER.forEach { cat ->
             val ids = ownedByCat[cat] ?: return@forEach
             item(key = "oc$cat") {
@@ -204,7 +204,7 @@ private fun StockTab(vm: AppViewModel, nav: NavController) {
                 Icon(Icons.Filled.Add, null); Text(stringResource(R.string.bar_add_custom, query.trim()))
             }
         }
-        val notOwnedByCat = notOwned.groupBy { it.category }
+        val notOwnedByCat = notOwned.groupBy { vm.categoryOf(it.key, user) }
         Catalog.CATEGORY_ORDER.forEach { cat ->
             val list = notOwnedByCat[cat]?.sortedBy { if (lang == "de") it.de else it.en } ?: return@forEach
             item(key = "nc$cat") {
@@ -313,6 +313,23 @@ private fun StockItemDialog(
             Column {
                 IngredientImage(vm, id, Modifier.size(96.dp).align(Alignment.CenterHorizontally), corner = 20.dp)
                 Spacer(Modifier.height(8.dp))
+                val user by vm.user.collectAsState()
+                val current = vm.categoryOf(id, user)
+                var changing by remember { mutableStateOf(false) }
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(R.string.stock_category) + ": " + stringResource(Labels.cat.getValue(current)),
+                        style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                    TextButton(onClick = { changing = !changing }) { Text(stringResource(R.string.edit)) }
+                }
+                if (changing) {
+                    Text(stringResource(R.string.stock_category_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Catalog.CATEGORY_ORDER.forEach { cat ->
+                            FilterChip(cat == current, { vm.setCategory(id, cat); changing = false }, { Text(stringResource(Labels.cat.getValue(cat))) })
+                        }
+                    }
+                }
+                Spacer(Modifier.height(4.dp))
                 bottles.forEach { b ->
                     Row(Modifier.fillMaxWidth().clickable { onBottle(b) }.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                         BottleImage(vm, b, Modifier.size(44.dp), corner = 12.dp)
@@ -342,21 +359,25 @@ private fun EditBottleDialog(vm: AppViewModel, b: Bottle, onDismiss: () -> Unit)
     var confirm by remember { mutableStateOf(false) }
     var image by remember { mutableStateOf(b.imageUrl) }
     var changeImage by remember { mutableStateOf(false) }
+    var ing by remember { mutableStateOf(b.ingredientId) }
+    var pickIng by remember { mutableStateOf(false) }
     AlertDialog(
-        onDismissRequest = { vm.updateBottle(b.copy(fill = fill.toInt(), imageUrl = image)); onDismiss() },
+        onDismissRequest = { vm.updateBottle(b.copy(fill = fill.toInt(), imageUrl = image, ingredientId = ing)); onDismiss() },
         title = {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(listOf(b.brand, b.name).filter { it.isNotBlank() }.distinct().joinToString(" "), modifier = Modifier.weight(1f))
-                Button(onClick = { vm.updateBottle(b.copy(fill = fill.toInt(), imageUrl = image)); onDismiss() }) { Text(stringResource(R.string.save)) }
+                Button(onClick = { vm.updateBottle(b.copy(fill = fill.toInt(), imageUrl = image, ingredientId = ing)); onDismiss() }) { Text(stringResource(R.string.save)) }
             }
         },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    BottleImage(vm, b.copy(imageUrl = image), Modifier.size(64.dp), corner = 14.dp)
+                    BottleImage(vm, b.copy(imageUrl = image, ingredientId = ing), Modifier.size(64.dp), corner = 14.dp)
                     Spacer(Modifier.width(12.dp))
-                    Text(stringResource(R.string.bottle_counts_as) + ": " + vm.catalog.name(b.ingredientId, lang), modifier = Modifier.weight(1f))
+                    Text(stringResource(R.string.bottle_counts_as) + ": " + vm.catalog.name(ing, lang), modifier = Modifier.weight(1f))
+                    TextButton(onClick = { pickIng = !pickIng }) { Text(stringResource(R.string.edit)) }
                 }
+                if (pickIng) IngredientPicker(vm, initialQuery = listOf(b.brand, b.name).filter { it.isNotBlank() }.distinct().joinToString(" ")) { ing = it; pickIng = false }
                 TextButton(onClick = { changeImage = !changeImage }) { Text(stringResource(R.string.product_change_image)) }
                 if (changeImage) ProductPicker(vm, listOf(b.brand, b.name).filter { it.isNotBlank() }.distinct().joinToString(" "), image) { image = it.imageUrl }
                 if (!image.isNullOrBlank()) TextButton(onClick = { image = null }) { Text(stringResource(R.string.product_reset_image)) }

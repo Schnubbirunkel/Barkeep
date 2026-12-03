@@ -284,6 +284,8 @@
     <string name="bottle_name">Name (z. B. Marke &amp; Produkt)</string>
     <string name="bottle_brand">Marke</string>
     <string name="bottle_counts_as">Zählt als</string>
+    <string name="stock_category">Kategorie</string>
+    <string name="stock_category_hint">Verschiebt die Zutat in eine andere Gruppe deiner Bar.</string>
     <string name="bottle_choose_ingredient">Zutat wählen</string>
     <string name="bottle_fill">Füllstand %1$d %%</string>
     <string name="bottle_empty_action">Leer → Einkaufsliste</string>
