@@ -437,7 +437,7 @@ BRANDS.update({
     "fruit cup liqueur": "pimms", "fruit cup": "pimms", "creme de noyau": "almond_liqueur", "noyau": "almond_liqueur",
     "nocello": "walnut_liqueur", "shrubb": "orange_curacao", "creole shrubb": "orange_curacao", "agave sec": "triple_sec",
     "black sambuca": "sambuca", "parfait amour": "creme_de_violette", "creme de violette": "creme_de_violette",
-    "framboise de ronce": "blackberry_liqueur", "creme de framboise": "raspberry_liqueur", "fraise des bois": "strawberry_liqueur",
+    "framboise de ronce": "raspberry_liqueur", "creme de framboise": "raspberry_liqueur", "fraise des bois": "strawberry_liqueur",
     "creme de fraise": "strawberry_liqueur", "strawberry schnapps": "strawberry_liqueur", "creme de peche": "peach_schnapps",
     "creme de peche de vigne": "peach_schnapps", "peachtree schnapps": "peach_schnapps", "peachtree": "peach_schnapps",
     "noir de bourgogne": "creme_de_cassis", "banane du bresil": "banana_liqueur", "creme de banane": "banana_liqueur",
