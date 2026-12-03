@@ -11,17 +11,28 @@ import de.schnubbirunkel.barkeep.ui.AppViewModel
 import de.schnubbirunkel.barkeep.ui.BarkeepApp
 import de.schnubbirunkel.barkeep.ui.BarkeepTheme
 
-/** User-Agent for picture downloads: Wikimedia blocks the library default ("okhttp/…") with HTTP 403. */
+/**
+ * Client for picture downloads.
+ * - Own User-Agent: Wikimedia blocks the library default ("okhttp/…") with HTTP 403.
+ * - Few parallel requests per host: upload.wikimedia.org answers bursts of thumbnail requests from apps with
+ *   HTTP 503 ("overflow") or 429, which left most tiles of the picture search white.
+ * - Busy answers (429/502/503/504) get up to three calm retries with growing pauses (Retry-After is respected).
+ */
 private val pictureClient by lazy {
     val ua = "Barkeep/${BuildConfig.VERSION_NAME} (https://github.com/Schnubbirunkel/Barkeep; Android app)"
+    val dispatcher = okhttp3.Dispatcher().apply { maxRequestsPerHost = 2 }
     okhttp3.OkHttpClient.Builder()
+        .dispatcher(dispatcher)
         .addInterceptor { chain ->
             val req = chain.request().newBuilder().header("User-Agent", ua).build()
             var res = chain.proceed(req)
-            // thumbnails are sometimes generated on the fly and the first request answers 429/503: one calm retry
-            if (res.code == 429 || res.code == 503) {
+            var wait = 1500L
+            var tries = 0
+            while (res.code in setOf(429, 502, 503, 504) && tries < 3) {
+                val retryAfter = res.header("Retry-After")?.trim()?.toLongOrNull()?.times(1000)
                 res.close()
-                Thread.sleep(1200)
+                Thread.sleep((retryAfter ?: wait).coerceIn(500L, 10_000L))
+                wait *= 2; tries++
                 res = chain.proceed(req)
             }
             res

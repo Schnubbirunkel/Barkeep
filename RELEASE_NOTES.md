@@ -1,7 +1,8 @@
-## Barkeep 1.17.2 – Flaschenfotos werden wieder angezeigt
+## Barkeep 1.17.3 – Flaschenfotos laden zuverlässig
 
 **Deutsch**
-- **Weiße Bilder behoben:** Wikimedia Commons sperrt Bild-Downloads, die sich nur mit der Standardkennung der Bildbibliothek melden („okhttp“, Antwort HTTP 403). Barkeep lädt alle Bilder jetzt mit eigener App-Kennung und versucht es bei kurzzeitig überlasteten Servern einmal erneut. Die Fotos in „Welches Produkt genau?“ erscheinen dadurch wieder, und auch das automatische Freistellen klappt mit Commons-Fotos.
+- **Weiße Bilder in „Welches Produkt genau?“ behoben:** Wikimedia Commons hat viele gleichzeitige Bildanfragen der App mit „überlastet“ (HTTP 503/429) abgewiesen, und nach einem einzigen Wiederholversuch blieb die Kachel einfach weiß. Barkeep lädt jetzt höchstens zwei Bilder gleichzeitig pro Server, wiederholt bei überlasteten Servern bis zu dreimal mit wachsenden Pausen und fragt kleinere Vorschaubilder in einer Standardgröße an, die Wikimedia schneller liefert.
+- Während ein Bild lädt, dreht sich ein Ladekreis statt einer leeren weißen Fläche. Klappt es trotzdem nicht, versucht Barkeep es kurz darauf noch einmal von selbst; danach zeigt die Kachel ein Wiederholen-Symbol zum Antippen.
 
 **English**
-- Fixed blank (white) photos in the bottle picture search: Wikimedia blocks the image library's default User-Agent with HTTP 403. All pictures are now loaded with Barkeep's own User-Agent, with one retry on 429/503.
+- Fixed white tiles in the bottle picture search: Wikimedia rejected bursts of parallel thumbnail requests with HTTP 503/429. Pictures now load at most two at a time per host, retry up to three times with growing pauses (respecting Retry-After), and use a standard 330 px thumbnail size. Tiles show a spinner while loading and a tap-to-retry symbol if a picture still fails.
