@@ -9,7 +9,7 @@ import org.junit.Test
 
 /** Temporary diagnosis: runs the real picture search against the live servers and fails with the full error. */
 class NetPictureTest {
-    @Test fun liveSearch() = runBlocking {
+    @Test fun liveSearch(): Unit = runBlocking {
         val c = Catalog(AppJson.decodeFromString(CatalogFile.serializer(), java.io.File("src/main/assets/ingredients.json").readText()))
         val report = StringBuilder()
         for ((q, ing) in listOf("Jack Daniel's" to "tennessee_whiskey", "Aperol" to "aperol", "Jack" to null)) {
