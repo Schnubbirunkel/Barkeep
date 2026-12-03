@@ -56,6 +56,14 @@ class Catalog(file: CatalogFile) {
     }
     private val glasses = file.glasses
 
+    /** Ingredient keys where the query is a whole word of a name, alias or family ("gin" -> all gins, not ginger beer). */
+    fun searchWord(query: String): Set<String> {
+        val q = spelling(norm(query)).trim()
+        if (q.isEmpty()) return emptySet()
+        val rx = Regex("(^|[^a-z0-9])" + Regex.escape(q) + "($|[^a-z0-9])")
+        return ingredients.filter { rx.containsMatchIn(terms(it.key)) }.map { it.key }.toSet()
+    }
+
     fun get(key: String): CatalogIngredient? = byKey[key]
 
     /** Map free text to a catalog key, if possible (memoised – called for thousands of recipes). */

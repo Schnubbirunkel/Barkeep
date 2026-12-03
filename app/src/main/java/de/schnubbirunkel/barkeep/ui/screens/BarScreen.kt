@@ -2,6 +2,8 @@
 
 package de.schnubbirunkel.barkeep.ui.screens
 
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.VisibilityOff
@@ -599,7 +601,16 @@ private fun MakeTab(vm: AppViewModel, nav: NavController) {
         Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
         return
     }
-    val matches = matchesOrNull.orEmpty()
+    val allMatches = matchesOrNull.orEmpty()
+    // ingredient filter: every chosen ingredient (or word) must appear in the drink
+    val filter = vm.makeFilter
+    val filterSets = remember(filter) {
+        filter.map { f -> if (f.startsWith("k:")) setOf(f.removePrefix("k:")) else vm.catalog.searchWord(f.removePrefix("t:")).ifEmpty { setOf(vm.catalog.freeId(f.removePrefix("t:"))) } }
+    }
+    val matches = remember(allMatches, filterSets) {
+        if (filterSets.isEmpty()) allMatches
+        else allMatches.filter { m -> val ids = m.recipe.ingredients.map { vm.catalog.idOf(it) }.toSet(); filterSets.all { set -> ids.any { it in set } } }
+    }
     val ready = matches.filter { it.missingCount == 0 }
     val swaps = matches.filter { it.missingCount > 0 && it.missingAfterSwaps == 0 }
     val one = matches.filter { it.missingCount == 1 && it.missingAfterSwaps == 1 }
@@ -634,7 +645,12 @@ private fun MakeTab(vm: AppViewModel, nav: NavController) {
                 }
             }
         }
-        if (bestBuys.isNotEmpty()) item {
+        item(key = "filter") { MakeFilter(vm, lang, user.available, if (filter.isEmpty()) null else matches.size) }
+        if (filter.isNotEmpty() && matches.isEmpty()) item(key = "filter_none") {
+            Text(stringResource(R.string.make_filter_none), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp))
+        }
+        if (bestBuys.isNotEmpty() && filter.isEmpty()) item {
             SectionTitle(stringResource(R.string.best_buy))
             LazyRow(contentPadding = PaddingValues(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(bestBuys, key = { it.key }) { (id, n) ->
@@ -728,3 +744,49 @@ private fun androidx.compose.foundation.lazy.LazyListScope.section(
         }
     }
 }
+
+/** Search field + chips to narrow the Mixbar down to drinks with certain ingredients. */
+@Composable
+private fun MakeFilter(vm: AppViewModel, lang: String, available: Set<String>, count: Int?) {
+    var text by remember { mutableStateOf("") }
+    val filter = vm.makeFilter
+    fun add(f: String) { if (f !in filter) vm.makeFilter = filter + f; text = "" }
+    val suggestions = remember(text, available) {
+        if (text.isBlank()) emptyList()
+        else vm.catalog.search(text).sortedWith(compareBy<String>({ it !in available }, { vm.catalog.name(it, lang).length })).take(12)
+    }
+    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+        OutlinedTextField(
+            value = text, onValueChange = { text = it }, singleLine = true,
+            leadingIcon = { Icon(Icons.Filled.Search, null) },
+            placeholder = { Text(stringResource(R.string.make_filter_hint)) },
+            trailingIcon = { if (text.isNotEmpty()) IconButton(onClick = { text = "" }) { Icon(Icons.Filled.Close, null) } },
+            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Search),
+            keyboardActions = androidx.compose.foundation.text.KeyboardActions(onSearch = { if (text.isNotBlank()) add("t:" + text.trim()) }),
+            modifier = Modifier.fillMaxWidth(),
+        )
+        if (text.isNotBlank()) LazyRow(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            item(key = "any") {
+                androidx.compose.material3.SuggestionChip(onClick = { add("t:" + text.trim()) }, label = { Text(stringResource(R.string.make_filter_any, text.trim())) },
+                    icon = { Icon(Icons.Filled.Search, null, Modifier.size(16.dp)) })
+            }
+            items(suggestions, key = { it }) { k ->
+                androidx.compose.material3.SuggestionChip(onClick = { add("k:$k") }, label = { Text((if (k in available) "✓ " else "") + vm.catalog.name(k, lang)) })
+            }
+        }
+        if (filter.isNotEmpty()) {
+            FlowRow(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                filter.forEach { f ->
+                    val label = if (f.startsWith("k:")) vm.catalog.name(f.removePrefix("k:"), lang) else stringResource(R.string.make_filter_any, f.removePrefix("t:"))
+                    androidx.compose.material3.InputChip(
+                        selected = true, onClick = { vm.makeFilter = filter - f }, label = { Text(label) },
+                        trailingIcon = { Icon(Icons.Filled.Close, null, Modifier.size(16.dp)) },
+                    )
+                }
+                TextButton(onClick = { vm.makeFilter = emptyList() }) { Text(stringResource(R.string.make_filter_clear)) }
+            }
+            count?.let { Text(stringResource(R.string.make_filter_count, it), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.secondary) }
+        }
+    }
+}
+

@@ -291,6 +291,11 @@
     <string name="hidden_none">Nichts ausgeblendet.</string>
     <string name="recipe_hidden">„%1$s“ ausgeblendet</string>
     <string name="undo">Rückgängig</string>
+    <string name="make_filter_hint">Nach Zutaten filtern …</string>
+    <string name="make_filter_any">Alle „%1$s“</string>
+    <string name="make_filter_none">Keine Drinks mit diesen Zutaten.</string>
+    <string name="make_filter_count">%1$d Drinks mit allen gewählten Zutaten</string>
+    <string name="make_filter_clear">Zurücksetzen</string>
     <string name="sort_rating">Beste Bewertung</string>
     <string name="sort_az">A–Z</string>
     <string name="rate_or_hide">Bewerten oder ausblenden</string>

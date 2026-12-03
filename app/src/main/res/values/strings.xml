@@ -291,6 +291,11 @@
     <string name="hidden_none">Nothing hidden.</string>
     <string name="recipe_hidden">“%1$s” hidden</string>
     <string name="undo">Undo</string>
+    <string name="make_filter_hint">Filter by ingredients…</string>
+    <string name="make_filter_any">All “%1$s”</string>
+    <string name="make_filter_none">No drinks with these ingredients.</string>
+    <string name="make_filter_count">%1$d drinks with all selected ingredients</string>
+    <string name="make_filter_clear">Clear</string>
     <string name="sort_rating">Best rated</string>
     <string name="sort_az">A–Z</string>
     <string name="rate_or_hide">Rate or hide</string>
