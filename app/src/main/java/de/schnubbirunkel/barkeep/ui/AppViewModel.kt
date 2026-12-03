@@ -292,7 +292,10 @@ class AppViewModel @JvmOverloads constructor(
     private val barcodeLookup = BarcodeLookup(catalog)
 
     /** Mixbar ingredient filter: "k:<key>" for one ingredient, "t:<word>" for everything matching a word (kept while switching tabs). */
-    var makeFilter by androidx.compose.runtime.mutableStateOf<List<String>>(emptyList())
+    private val makeFilterState = androidx.compose.runtime.mutableStateOf<List<String>>(emptyList())
+    var makeFilter: List<String>
+        get() = makeFilterState.value
+        set(v) { makeFilterState.value = v }
     private val _barcode = MutableStateFlow<BarcodeState>(BarcodeState.Idle)
     val barcode: StateFlow<BarcodeState> = _barcode.asStateFlow()
     fun resetBarcode() { _barcode.value = BarcodeState.Idle }
