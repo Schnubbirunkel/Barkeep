@@ -1,68 +1,63 @@
 #!/usr/bin/env python3
-"""Compares candidate picture sources for the manual bottle picture search (runs in GitHub Actions)."""
-import json, sys, time, urllib.parse, urllib.request
+"""Compares picture sources for the manual bottle picture search (runs in GitHub Actions)."""
+import json, re, sys, time, urllib.parse, urllib.request
 
-UA = {"User-Agent": "Barkeep/1.16 (github.com/Schnubbirunkel/Barkeep)"}
-Q = ["Jack", "Jack Daniel's", "Aperol", "Monkey 47", "Hendrick's", "Bacardi Carta Blanca", "Baileys", "Jägermeister", "Fireball", "Lillet Blanc", "Havana Club 7"]
+UA = {"User-Agent": "Barkeep/1.16 (https://github.com/Schnubbirunkel/Barkeep; android app)"}
+# what the app knows: typed text + the ingredient the bottle counts as
+Q = [("Jack", "whiskey"), ("Jack Daniel's", "whiskey"), ("Fireball", "whisky"), ("Monkey 47", "gin"), ("Lillet Blanc", "aperitif"),
+     ("Havana Club 7", "rum"), ("Bacardi Carta Blanca", "rum"), ("Absolut", "vodka"), ("Malibu", "rum"), ("Tanqueray", "gin"),
+     ("Cointreau", "liqueur"), ("Aperol", "aperitif"), ("Sierra Silver", "tequila"), ("Bombay Sapphire", "gin")]
 out = []
 
 
 def get(url):
-    t = time.time()
-    try:
-        r = json.loads(urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=20).read())
-        return r, time.time() - t, None
-    except Exception as e:
-        return None, time.time() - t, str(e)[:120]
+    for t in range(3):
+        try:
+            s = time.time()
+            r = json.loads(urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=20).read())
+            return r, time.time() - s, None
+        except Exception as e:
+            err = str(e)[:80]
+            if "429" in err: time.sleep(4 + 4 * t); continue
+            return None, 0, err
+    return None, 0, err
 
 
-def commons(q):
+def words(s): return [w for w in re.sub(r"[^a-z0-9 ]", " ", s.lower().replace("'", "")).split() if len(w) > 1]
+
+
+def commons(q, kind):
     u = "https://commons.wikimedia.org/w/api.php?" + urllib.parse.urlencode({"action": "query", "format": "json", "generator": "search", "gsrnamespace": 6,
-        "gsrsearch": q + " bottle filetype:bitmap", "gsrlimit": 10, "prop": "imageinfo", "iiprop": "url", "iiurlwidth": 300})
+        "gsrsearch": f"{q} {kind} bottle filetype:bitmap", "gsrlimit": 20, "prop": "imageinfo", "iiprop": "url|size", "iiurlwidth": 300})
     r, dt, err = get(u)
     pages = sorted((r or {}).get("query", {}).get("pages", {}).values(), key=lambda p: p.get("index", 0))
-    return [p["title"] for p in pages], dt, err
+    need = words(q)
+    keep = [p["title"] for p in pages if all(w in " ".join(words(p["title"])) for w in need)]
+    return keep, dt, err
 
 
-def wikidata(q):
-    r, dt, err = get("https://www.wikidata.org/w/api.php?" + urllib.parse.urlencode({"action": "wbsearchentities", "search": q, "language": "en", "type": "item", "limit": 7, "format": "json"}))
-    ids = [e["id"] for e in (r or {}).get("search", [])]
-    labels = {e["id"]: e.get("label", "") + " – " + e.get("description", "") for e in (r or {}).get("search", [])}
-    res = []
-    if ids:
-        e2, dt2, _ = get("https://www.wikidata.org/w/api.php?" + urllib.parse.urlencode({"action": "wbgetentities", "ids": "|".join(ids), "props": "claims", "format": "json"}))
-        dt += dt2
-        for i in ids:
-            c = (e2 or {}).get("entities", {}).get(i, {}).get("claims", {})
-            img = [x["mainsnak"].get("datavalue", {}).get("value") for k in ("P18", "P154") for x in c.get(k, [])]
-            if img: res.append(labels[i] + " => " + ", ".join(map(str, img[:2])))
-    return res, dt, err
+def off(q, kind):
+    # v2 search: brand tag + alcoholic category, only products with a front picture
+    brand = re.sub(r"[^a-z0-9]+", "-", q.lower().replace("'", "")).strip("-")
+    u = "https://world.openfoodfacts.org/api/v2/search?" + urllib.parse.urlencode({"brands_tags": brand, "categories_tags": "en:alcoholic-beverages",
+        "fields": "product_name,brands,image_front_small_url", "page_size": 10, "sort_by": "unique_scans_n"})
+    r, dt, err = get(u)
+    return [(p.get("brands") or "") + " / " + str(p.get("product_name")) for p in (r or {}).get("products", []) if p.get("image_front_small_url")], dt, err
 
 
-def wikipedia(q):
-    r, dt, err = get("https://en.wikipedia.org/w/api.php?" + urllib.parse.urlencode({"action": "query", "format": "json", "generator": "search", "gsrsearch": q + " liquor",
-        "gsrlimit": 6, "prop": "pageimages", "piprop": "thumbnail", "pithumbsize": 300}))
-    pages = sorted((r or {}).get("query", {}).get("pages", {}).values(), key=lambda p: p.get("index", 0))
-    return [p["title"] + (" => " + p["thumbnail"]["source"] if "thumbnail" in p else " (no image)") for p in pages], dt, err
+def offtext(q, kind):
+    u = "https://world.openfoodfacts.org/api/v2/search?" + urllib.parse.urlencode({"categories_tags": "en:alcoholic-beverages", "search_terms": q,
+        "fields": "product_name,brands,image_front_small_url", "page_size": 10})
+    r, dt, err = get(u)
+    return [(p.get("brands") or "") + " / " + str(p.get("product_name")) for p in (r or {}).get("products", []) if p.get("image_front_small_url")], dt, err
 
 
-def upcitemdb(q):
-    r, dt, err = get("https://api.upcitemdb.com/prod/trial/search?" + urllib.parse.urlencode({"s": q, "match_mode": 0, "type": "product"}))
-    return [i.get("title", "") + " | " + i.get("category", "") + " | imgs=" + str(len(i.get("images") or [])) for i in (r or {}).get("items", [])[:8]], dt, err
-
-
-def offsearch(q):
-    r, dt, err = get("https://search.openfoodfacts.org/search?" + urllib.parse.urlencode({"q": q + ' categories_tags:"en:alcoholic-beverages"', "page_size": 8,
-        "fields": "product_name,brands,image_front_small_url"}))
-    return [(h.get("brands") or "") + " / " + str(h.get("product_name")) + (" [img]" if h.get("image_front_small_url") else "") for h in (r or {}).get("hits", [])], dt, err
-
-
-for name, fn in [("COMMONS", commons), ("WIKIDATA", wikidata), ("WIKIPEDIA", wikipedia), ("UPCITEMDB", upcitemdb), ("OFF-SEARCH (alcoholic only)", offsearch)]:
+for name, fn in [("COMMONS (query + kind + bottle, title must contain the query words)", commons), ("OFF v2 brand tag + alcoholic", off)]:
     out.append("=" * 20 + " " + name)
-    for q in Q:
-        res, dt, err = fn(q)
-        out.append(f"--- {q}  ({dt:.1f}s){'  ERROR ' + err if err else ''}")
-        out += ["   " + x for x in res[:8]]
-        time.sleep(1.2 if name.startswith("UPC") else 0.3)
+    for q, k in Q:
+        res, dt, err = fn(q, k)
+        out.append(f"--- {q} [{k}]  ({dt:.1f}s) {len(res)} hits{'  ERROR ' + err if err else ''}")
+        out += ["   " + x for x in res[:6]]
+        time.sleep(1.5)
 open(sys.argv[1], "w").write("\n".join(out))
 print("\n".join(out))
