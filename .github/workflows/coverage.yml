@@ -1,0 +1,27 @@
+name: Ingredient coverage
+
+# Reports recipe ingredients the catalog does not know (published to the ci-coverage branch, data itself is not stored).
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [tools/ingredient_coverage.py, tools/data_ingredients*.py, .github/workflows/coverage.yml]
+
+permissions:
+  contents: write
+
+jobs:
+  coverage:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python tools/ingredient_coverage.py /tmp/coverage.txt
+      - name: Publish report
+        run: |
+          mkdir -p /tmp/rep && cp /tmp/coverage.txt /tmp/rep/ && cd /tmp/rep && git init -q && git checkout -q -b ci-coverage
+          git config user.name "github-actions[bot]" && git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add . && git commit -qm "coverage ${{ github.sha }}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ci-coverage

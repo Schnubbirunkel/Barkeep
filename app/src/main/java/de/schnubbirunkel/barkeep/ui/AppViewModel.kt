@@ -63,6 +63,9 @@ sealed interface ScanState {
     data class Error(val message: String) : ScanState
 }
 
+/** An ingredient from recipes that is not in the catalog. */
+data class ExtraIngredient(val id: String, val name: String, val uses: Int)
+
 class AppViewModel @JvmOverloads constructor(
     private val app: Application,
     storeFile: String = "user.json",
@@ -110,6 +113,22 @@ class AppViewModel @JvmOverloads constructor(
         if (SourceIds.COMMUNITY in u.settings.sources) addAll(src[SourceIds.COMMUNITY].orEmpty())
         return if (u.settings.showAlcoholic) out else out.filter { !it.isAlcoholic }
     }
+
+    /** Ingredients used by recipes that the catalog does not know, most used first – so every one can be added to the bar. */
+    val extraIngredients: StateFlow<List<ExtraIngredient>> = allRecipes.map { list ->
+        val counts = HashMap<String, Int>()
+        val names = HashMap<String, String>()
+        list.forEach { r ->
+            r.ingredients.forEach { ing ->
+                val id = catalog.idOf(ing)
+                if (id.startsWith("x:") && id.length > 3) {
+                    counts[id] = (counts[id] ?: 0) + 1
+                    names.getOrPut(id) { (ing.name ?: id.removePrefix("x:")).trim().replaceFirstChar { it.uppercase() } }
+                }
+            }
+        }
+        counts.entries.sortedByDescending { it.value }.map { ExtraIngredient(it.key, names.getValue(it.key), it.value) }
+    }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     private fun photoKey(name: String) = Catalog.spelling(Catalog.norm(name)).replace(Regex("[^a-z0-9]"), "")
 

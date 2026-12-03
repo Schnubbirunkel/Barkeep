@@ -104,7 +104,7 @@ class Catalog(file: CatalogFile) {
         return raw
     }
 
-    fun category(id: String): String = byKey[id]?.category ?: "other"
+    fun category(id: String): String = byKey[id]?.category ?: if (id.startsWith("x:")) guessCategory(id.removePrefix("x:")) else "other"
 
     fun substitutes(id: String): List<Substitution> = subs[id].orEmpty()
 
@@ -121,6 +121,24 @@ class Catalog(file: CatalogFile) {
 
         /** Ingredients that do not count when checking what can be made. */
         val PANTRY = setOf("ice", "crushed_ice", "water", "hot_water")
+
+        private val guesses: List<Pair<String, Regex>> = listOf(
+            "bitters" to "\\bbitters\\b|\\bbitter\\b(?! lemon)",
+            "liqueur" to "liqueur|likoer|likör|schnapps|creme de|crème de|\\bamaro\\b|curacao|triple sec|cordial|aperitivo|\\bpastis\\b|limoncello",
+            "syrup" to "syrup|sirup|\\bsugar\\b|zucker|honey|honig|agave|grenadine|orgeat|falernum|shrub|\\bgomme\\b",
+            "juice" to "juice|\\bsaft\\b|puree|purée|p\u00fcree|nectar|nektar",
+            "mixer" to "bitter lemon|soda|tonic|ginger ale|ginger beer|cola|lemonade|limonade|\\bwater\\b|wasser|\\btea\\b|\\btee\\b|coffee|kaffee|espresso|energy",
+            "wine" to "wine|wein|champagne|prosecco|cava|sekt|sherry|\\bport\\b|vermouth|wermut|\\bsake\\b|\\bbeer\\b|\\bbier\\b|cider|lillet",
+            "dairy" to "cream|sahne|\\bmilk\\b|milch|\\begg|\\bei\\b|yogh?urt|joghurt|butter",
+            "spirit" to "\\bgin\\b|vodka|wodka|\\brum\\b|whisky|bourbon|scotch|tequila|mezcal|brandy|cognac|armagnac|calvados|pisco|cacha[cç]a|absinth|aquavit|grappa|eau de vie|\\bspirit\\b|\\bkorn\\b|\\bobstler\\b",
+            "fruit" to "lime|lemon|orange|grapefruit|berry|beere|apple|apfel|pineapple|ananas|cucumber|gurke|ginger|ingwer|mint|minze|basil|basilikum|cherry|kirsche|peach|pfirsich|mango|banana|banane|melon|passion|kiwi|grape|traube|olive|leaf|leaves|blatt|bl\u00e4tter|rosemary|rosmarin|thyme|thymian|chili|pepper|pfeffer|cinnamon|zimt|vanilla|vanille|nutmeg|muskat|clove|nelke|herb|kraut",
+        ).map { (c, p) -> c to Regex(p) }
+
+        /** Best guess for an ingredient the catalog does not know ("Rhubarb liqueur" -> liqueur). */
+        fun guessCategory(name: String): String {
+            val n = norm(name)
+            return guesses.firstOrNull { it.second.containsMatchIn(n) }?.first ?: "other"
+        }
 
         val CATEGORY_ORDER = listOf("spirit", "liqueur", "wine", "mixer", "juice", "syrup", "bitters", "dairy", "fruit", "other")
     }

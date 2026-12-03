@@ -80,6 +80,7 @@ import coil3.compose.AsyncImage
 import de.schnubbirunkel.barkeep.R
 import de.schnubbirunkel.barkeep.data.Bottle
 import de.schnubbirunkel.barkeep.data.Catalog
+import de.schnubbirunkel.barkeep.data.CatalogIngredient
 import de.schnubbirunkel.barkeep.data.Matcher
 import de.schnubbirunkel.barkeep.data.MatchResult
 import de.schnubbirunkel.barkeep.ui.AppViewModel
@@ -129,6 +130,7 @@ private fun StockTab(vm: AppViewModel, nav: NavController) {
     val scope = rememberCoroutineScope()
     val user by vm.user.collectAsState()
     val barcode by vm.barcode.collectAsState()
+    val extraIngredients by vm.extraIngredients.collectAsState()
     var query by rememberSaveable { mutableStateOf("") }
     var manualFor by remember { mutableStateOf<String?>(null) } // "" = any ingredient
     var editing by remember { mutableStateOf<Bottle?>(null) }
@@ -195,16 +197,21 @@ private fun StockTab(vm: AppViewModel, nav: NavController) {
         }
         // ---- add more ----
         item(key = "add") { SectionTitle(stringResource(R.string.stock_add_more)) }
-        val notOwned = catalog.ingredients.filter { it.key !in Catalog.PANTRY && it.key !in user.available && it.key in matches }
+        // plus ingredients from recipes the catalog does not know: the most used ones, or all that match the search
+        val extras = extraIngredients.asSequence().filter { it.id !in user.available }
+            .filter { q.isEmpty() || Catalog.spelling(Catalog.norm(it.name)).contains(q) }
+            .take(if (q.isEmpty()) 40 else 80)
+            .map { CatalogIngredient(it.id, it.name, it.name, vm.categoryOf(it.id, user)) }.toList()
+        val notOwned = catalog.ingredients.filter { it.key !in Catalog.PANTRY && it.key !in user.available && it.key in matches } + extras
         if (query.isNotBlank() && notOwned.isEmpty() && owned.isEmpty()) item {
             Text(stringResource(R.string.stock_no_match, query.trim()), modifier = Modifier.padding(horizontal = 20.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        if (query.isNotBlank() && catalog.resolve(query) == null) item {
+        if (query.isNotBlank() && catalog.resolve(query) == null && extras.none { Catalog.norm(it.en) == Catalog.norm(query) }) item {
             TextButton(onClick = { vm.toggleInventory(catalog.freeId(query.trim())); query = "" }, modifier = Modifier.padding(horizontal = 8.dp)) {
                 Icon(Icons.Filled.Add, null); Text(stringResource(R.string.bar_add_custom, query.trim()))
             }
         }
-        val notOwnedByCat = notOwned.groupBy { vm.categoryOf(it.key, user) }
+        val notOwnedByCat = notOwned.groupBy { it.category.takeIf { _ -> it.key.startsWith("x:") } ?: vm.categoryOf(it.key, user) }
         Catalog.CATEGORY_ORDER.forEach { cat ->
             val list = notOwnedByCat[cat]?.sortedBy { if (lang == "de") it.de else it.en } ?: return@forEach
             item(key = "nc$cat") {

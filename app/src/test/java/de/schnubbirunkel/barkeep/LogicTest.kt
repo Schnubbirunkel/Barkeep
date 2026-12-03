@@ -76,4 +76,17 @@ class LogicTest {
         val p = DownloadedSources.parsePyPairs("[['4.5 cl', 'gin'], ['2 dash', \"peychaud's\"]]")
         assertEquals(listOf("4.5 cl" to "gin", "2 dash" to "peychaud's"), p)
     }
+
+    @Test fun guessesCategoriesOfUnknownIngredients() {
+        val g = de.schnubbirunkel.barkeep.data.Catalog.Companion::guessCategory
+        assertEquals("liqueur", g("Rhubarb liqueur"))
+        assertEquals("syrup", g("Raspberry syrup"))
+        assertEquals("juice", g("Blood orange juice"))
+        assertEquals("mixer", g("Ginger beer"))
+        assertEquals("mixer", g("Bitter lemon"))
+        assertEquals("bitters", g("Chocolate bitters"))
+        assertEquals("spirit", g("Hendrick's gin"))
+        assertEquals("fruit", g("Fresh mint leaves"))
+        assertEquals("other", g("Edible glitter"))
+    }
 }
