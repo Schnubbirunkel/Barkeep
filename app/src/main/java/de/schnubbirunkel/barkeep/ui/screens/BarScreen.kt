@@ -49,6 +49,7 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -563,7 +564,34 @@ private fun PictureTile(url: String, label: String, selected: Boolean, cutout: B
                 .background(if (cutout) de.schnubbirunkel.barkeep.ui.glassFill(true) else Color.White),
             contentAlignment = Alignment.Center,
         ) {
-            AsyncImage(url, label, contentScale = if (cutout) ContentScale.Fit else ContentScale.Crop, modifier = Modifier.fillMaxSize().padding(if (cutout) 4.dp else 0.dp))
+            // A failed download used to leave just the white tile. Now: spinner while loading, one automatic
+            // retry a moment later, and after that a retry symbol – tapping the tile then loads it again.
+            var attempt by remember(url) { mutableIntStateOf(0) }
+            var state by remember(url) { mutableIntStateOf(0) } // 0 loading, 1 shown, 2 failed
+            androidx.compose.runtime.key(attempt) {
+                AsyncImage(
+                    url, label,
+                    contentScale = if (cutout) ContentScale.Fit else ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize().padding(if (cutout) 4.dp else 0.dp),
+                    onState = { s ->
+                        state = when (s) {
+                            is coil3.compose.AsyncImagePainter.State.Success -> 1
+                            is coil3.compose.AsyncImagePainter.State.Error -> 2
+                            else -> 0
+                        }
+                    },
+                )
+            }
+            androidx.compose.runtime.LaunchedEffect(url, state, attempt) {
+                if (state == 2 && attempt == 0) { kotlinx.coroutines.delay(2500); attempt++ }
+            }
+            when (state) {
+                0 -> CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = Color.Gray)
+                2 -> if (attempt > 0) Icon(
+                    Icons.Filled.Refresh, stringResource(R.string.retry), tint = Color.Gray,
+                    modifier = Modifier.fillMaxSize().clickable { state = 0; attempt++ }.padding(28.dp),
+                )
+            }
         }
         Text(label, style = MaterialTheme.typography.labelSmall, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
     }

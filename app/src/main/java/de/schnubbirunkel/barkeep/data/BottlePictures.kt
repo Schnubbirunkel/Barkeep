@@ -24,6 +24,12 @@ object BottlePictures {
     const val COMMONS = "Wikimedia Commons"
     const val OFF = "Open Food Facts"
 
+    /**
+     * Thumbnail width asked from Commons. Must be one of Wikimedia's standard steps (…, 250, 330, 500, …):
+     * those are cached or generated cheaply. 330 px is plenty for the 92 dp tiles and lighter than 500.
+     */
+    const val THUMB_WIDTH = 330
+
     private val BAD = Regex(
         "hydraulic|car jack|costume|portrait|logo|\\bmap\\b|distillery|brennerei|factory|\\btour\\b|\\bshop|\\bstore|supermarket|market|museum|" +
             "advert|poster|\\bsign\\b|truck|building|street|\\blabel\\b|cocktail|glass of|\\bmenu\\b|festival|people|\\bman\\b|woman|crowd"
@@ -63,7 +69,7 @@ object BottlePictures {
         val search = listOfNotNull(query, kind, "bottle", "filetype:bitmap").joinToString(" ")
         val res = getWithRetry(
             "https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrnamespace=6" +
-                "&gsrlimit=$limit&prop=imageinfo&iiprop=url&iiurlwidth=500&gsrsearch=" + urlEncode(search),
+                "&gsrlimit=$limit&prop=imageinfo&iiprop=url&iiurlwidth=$THUMB_WIDTH&gsrsearch=" + urlEncode(search),
         )
         if (!res.ok) throw PictureSearchException("Wikimedia: HTTP ${res.code}")
         val pages = AppJson.parseToJsonElement(res.body).jsonObject["query"]?.jsonObject?.get("pages")?.jsonObject?.values
