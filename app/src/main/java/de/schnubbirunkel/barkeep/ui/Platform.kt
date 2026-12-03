@@ -256,7 +256,7 @@ const val SUPPORTS_CUTOUTS = true
 suspend fun createCutout(app: android.app.Application, imageUrl: String, id: String): String? = withContext(Dispatchers.IO) {
     val dir = File(app.filesDir, "cutouts").apply { mkdirs() }
     val out = File(dir, id.replace(Regex("[^a-zA-Z0-9_.-]"), "_") + ".png")
-    val bytes = if (imageUrl.startsWith("file:")) {
+    val bytes = (if (imageUrl.startsWith("file:")) {
         File(Uri.parse(imageUrl).path ?: return@withContext null).takeIf { it.exists() }?.readBytes()
     } else run {
         val c = (java.net.URL(imageUrl).openConnection() as java.net.HttpURLConnection).apply {
@@ -270,7 +270,7 @@ suspend fun createCutout(app: android.app.Application, imageUrl: String, id: Str
                 else -> throw java.io.IOException("HTTP ${c.responseCode}")
             }
         } finally { c.disconnect() }
-    } ?: return@withContext null
+    }) ?: return@withContext null
     val src = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: return@withContext null
     val scale = 768f / maxOf(src.width, src.height)
     val input = if (scale < 1f) Bitmap.createScaledBitmap(src, (src.width * scale).toInt(), (src.height * scale).toInt(), true) else src
