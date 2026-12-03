@@ -71,6 +71,16 @@ class Catalog(file: CatalogFile) {
     private val noise = Regex("\\b(fresh(ly)?( squeezed)?|chilled|cold|homemade|home-made|premium|good quality|quality|organic|frischer?|frisch gepresst(er)?|selbstgemacht(er)?)\\b")
 
     private fun resolveUncached(raw: String): String? {
+        resolveText(raw)?.let { return it }
+        // "Giffard Framboise de Ronce (raspberry liqueur)": the brackets often name the actual ingredient
+        Regex("\\((.*?)\\)").findAll(raw).forEach { m -> resolveText(m.groupValues[1])?.let { return it } }
+        return null
+    }
+
+    /** Liqueurs, syrups, juices and bitters must not turn into their fruit/spirit ("Yoghurt liqueur" is not yoghurt). */
+    private fun fits(key: String, guess: String) = guess !in STRICT || category(key) == guess
+
+    private fun resolveText(raw: String): String? {
         val n = spelling(norm(raw))
         aliases[n]?.let { return it }
         val cleaned = n.replace(Regex("\\(.*?\\)"), " ").replace(noise, " ").replace(Regex("[^a-z0-9 &'.-]"), " ")
@@ -79,8 +89,14 @@ class Catalog(file: CatalogFile) {
         if (cleaned.endsWith("s")) aliases[cleaned.dropLast(1)]?.let { return it }
         if (cleaned.endsWith("es")) aliases[cleaned.dropLast(2)]?.let { return it }
         // "london dry gin" -> "gin", "angostura aromatic bitters" -> "bitters", "chilled soda water" -> "soda water"
+        val guess = guessCategory(cleaned)
         for ((alias, key) in aliasBySuffix) {
-            if (cleaned.endsWith(" $alias") || cleaned.startsWith("$alias ")) return key
+            if (cleaned.endsWith(" $alias") || (cleaned.startsWith("$alias ") && fits(key, guess))) return key
+        }
+        // brand names around the ingredient: "Dutch Cacao white crème de cacao", "De Kuyper Apricot Brandy liqueur"
+        val padded = " $cleaned "
+        for ((alias, key) in aliasBySuffix) {
+            if (alias.length >= 5 && padded.contains(" $alias ") && fits(key, guess)) return key
         }
         return null
     }
@@ -117,7 +133,9 @@ class Catalog(file: CatalogFile) {
 
         /** Folds common spelling variants so either form matches. */
         fun spelling(s: String) = s.replace("whiskey", "whisky").replace("ä", "ae").replace("ö", "oe").replace("ü", "ue").replace("ß", "ss")
-            .replace("é", "e").replace("ç", "c").replace("ñ", "n").replace("à", "a")
+            .replace("é", "e").replace("ç", "c").replace("ñ", "n").replace("à", "a").replace("è", "e").replace("ê", "e").replace("ë", "e")
+            .replace("á", "a").replace("â", "a").replace("ã", "a").replace("í", "i").replace("î", "i").replace("ï", "i")
+            .replace("ó", "o").replace("ô", "o").replace("õ", "o").replace("ú", "u").replace("û", "u")
 
         /** Ingredients that do not count when checking what can be made. */
         val PANTRY = setOf("ice", "crushed_ice", "water", "hot_water")
@@ -133,6 +151,8 @@ class Catalog(file: CatalogFile) {
             "spirit" to "\\bgin\\b|vodka|wodka|\\brum\\b|whisky|bourbon|scotch|tequila|mezcal|brandy|cognac|armagnac|calvados|pisco|cacha[cç]a|absinth|aquavit|grappa|eau de vie|\\bspirit\\b|\\bkorn\\b|\\bobstler\\b",
             "fruit" to "lime|lemon|orange|grapefruit|berry|beere|apple|apfel|pineapple|ananas|cucumber|gurke|ginger|ingwer|mint|minze|basil|basilikum|cherry|kirsche|peach|pfirsich|mango|banana|banane|melon|passion|kiwi|grape|traube|olive|leaf|leaves|blatt|bl\u00e4tter|rosemary|rosmarin|thyme|thymian|chili|pepper|pfeffer|cinnamon|zimt|vanilla|vanille|nutmeg|muskat|clove|nelke|herb|kraut",
         ).map { (c, p) -> c to Regex(p) }
+
+        private val STRICT = setOf("liqueur", "syrup", "juice", "bitters")
 
         /** Best guess for an ingredient the catalog does not know ("Rhubarb liqueur" -> liqueur). */
         fun guessCategory(name: String): String {

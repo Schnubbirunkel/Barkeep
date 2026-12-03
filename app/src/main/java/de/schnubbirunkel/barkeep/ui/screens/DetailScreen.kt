@@ -2,6 +2,8 @@
 
 package de.schnubbirunkel.barkeep.ui.screens
 
+import androidx.compose.material.icons.filled.VisibilityOff
+import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -242,6 +244,17 @@ private fun RecipeDetail(vm: AppViewModel, nav: NavController, base: Recipe) {
                         Pill(catalog.glass(base.glass, lang), chip, on)
                         base.flavors.take(4).forEach { f -> Labels.flavor[f]?.let { Pill(stringResource(it), chip, MaterialTheme.colorScheme.onSurfaceVariant) } }
                         if (base.source == RecipeSource.CUSTOM) Pill(stringResource(R.string.custom_badge), MaterialTheme.colorScheme.tertiaryContainer, MaterialTheme.colorScheme.onTertiaryContainer)
+                    }
+                    Spacer(Modifier.height(6.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        de.schnubbirunkel.barkeep.ui.StarRating(user.ratings[base.id] ?: 0, { vm.rate(base.id, it) }, size = 28.dp)
+                        Spacer(Modifier.weight(1f))
+                        val hidden = base.id in user.hidden
+                        androidx.compose.material3.TextButton(onClick = { vm.setHidden(base.id, !hidden) }) {
+                            Icon(if (hidden) Icons.Filled.Visibility else Icons.Filled.VisibilityOff, null, Modifier.size(18.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text(stringResource(if (hidden) R.string.unhide_recipe else R.string.hide_recipe), style = MaterialTheme.typography.labelLarge)
+                        }
                     }
                     base.about?.get(lang)?.takeIf { it.isNotBlank() }?.let {
                         Spacer(Modifier.height(14.dp))

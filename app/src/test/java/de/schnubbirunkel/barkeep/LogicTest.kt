@@ -89,4 +89,17 @@ class LogicTest {
         assertEquals("fruit", g("Fresh mint leaves"))
         assertEquals("other", g("Edible glitter"))
     }
+
+    @Test fun resolvesBrandWrappedIngredients() {
+        val file = de.schnubbirunkel.barkeep.data.AppJson.decodeFromString(de.schnubbirunkel.barkeep.data.CatalogFile.serializer(), java.io.File("src/main/assets/ingredients.json").readText())
+        val c = de.schnubbirunkel.barkeep.data.Catalog(file)
+        assertEquals("creme_de_cacao", c.resolve("Dutch Cacao white crème de cacao"))
+        assertEquals("apricot_brandy", c.resolve("De Kuyper Apricot Brandy liqueur"))
+        assertEquals("raspberry_liqueur", c.resolve("Giffard Framboise de Ronce (raspberry liqueur)"))
+        assertEquals("yoghurt_liqueur", c.resolve("Yoghurt liqueur"))
+        assertEquals("campari", c.resolve("Italian red bitter liqueur"))
+        assertEquals("hot_sauce", c.resolve("Hot pepper sauce (red)"))
+        assertEquals("lime_juice", c.resolve("Fresh lime juice"))
+        assertEquals("water", c.resolve("Chilled water (omit if using wet ice)"))
+    }
 }

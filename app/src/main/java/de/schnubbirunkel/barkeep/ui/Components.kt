@@ -2,6 +2,8 @@
 
 package de.schnubbirunkel.barkeep.ui
 
+import androidx.compose.material.icons.filled.StarBorder
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -275,7 +277,7 @@ fun RecipeTile(recipe: Recipe, lang: String, onClick: () -> Unit, modifier: Modi
 @Composable
 fun RecipeRow(
     recipe: Recipe, catalog: Catalog, lang: String, onClick: () -> Unit,
-    modifier: Modifier = Modifier, section: String = "row", badge: (@Composable () -> Unit)? = null,
+    modifier: Modifier = Modifier, section: String = "row", rating: Int = 0, badge: (@Composable () -> Unit)? = null,
 ) {
     val hero = LocalHeroKey.current
     val key = "$section/${recipe.id}"
@@ -287,7 +289,11 @@ fun RecipeRow(
         DrinkArt(recipe, Modifier.size(64.dp), corner = 16.dp, sharedKey = key)
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
-            Text(recipe.displayName(lang), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(recipe.displayName(lang), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, maxLines = 1,
+                    overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                if (rating > 0) Text(" " + "★".repeat(rating), style = MaterialTheme.typography.labelMedium, color = StarColor, maxLines = 1)
+            }
             Text(
                 recipe.ingredients.filter { it.flag != "r" }.joinToString(" · ") { catalog.name(it, lang) },
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -295,6 +301,24 @@ fun RecipeRow(
             )
         }
         if (badge != null) { Spacer(Modifier.width(8.dp)); badge() }
+    }
+}
+
+val StarColor = Color(0xFFFFC94D)
+
+/** Five tappable stars; tapping the current rating again clears it. */
+@Composable
+fun StarRating(stars: Int, onRate: (Int) -> Unit, modifier: Modifier = Modifier, size: Dp = 36.dp) {
+    Row(modifier) {
+        (1..5).forEach { n ->
+            androidx.compose.material3.IconButton(onClick = { onRate(if (n == stars) 0 else n) }, modifier = Modifier.size(size + 8.dp)) {
+                androidx.compose.material3.Icon(
+                    if (n <= stars) androidx.compose.material.icons.Icons.Filled.Star else androidx.compose.material.icons.Icons.Filled.StarBorder,
+                    contentDescription = "$n", tint = if (n <= stars) StarColor else MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(size),
+                )
+            }
+        }
     }
 }
 

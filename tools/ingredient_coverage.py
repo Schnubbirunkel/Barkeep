@@ -17,7 +17,9 @@ def norm(s): return re.sub(r"\s+", " ", s.strip().lower().replace("’", "'"))
 
 
 def spelling(s):
-    for a, b in [("whiskey", "whisky"), ("ä", "ae"), ("ö", "oe"), ("ü", "ue"), ("ß", "ss"), ("é", "e"), ("ç", "c"), ("ñ", "n"), ("à", "a")]:
+    for a, b in [("whiskey", "whisky"), ("ä", "ae"), ("ö", "oe"), ("ü", "ue"), ("ß", "ss"), ("é", "e"), ("ç", "c"), ("ñ", "n"), ("à", "a"),
+                 ("è", "e"), ("ê", "e"), ("ë", "e"), ("á", "a"), ("â", "a"), ("ã", "a"), ("í", "i"), ("î", "i"), ("ï", "i"), ("ó", "o"), ("ô", "o"),
+                 ("õ", "o"), ("ú", "u"), ("û", "u")]:
         s = s.replace(a, b)
     return s
 
@@ -32,15 +34,46 @@ by_suffix = sorted([(k, v) for k, v in aliases.items() if len(k) >= 3], key=lamb
 noise = re.compile(r"\b(fresh(ly)?( squeezed)?|chilled|cold|homemade|home-made|premium|good quality|quality|organic|frischer?|frisch gepresst(er)?|selbstgemacht(er)?)\b")
 
 
-def resolve(raw):
+cat_of = {i["key"]: i["category"] for i in cat["ingredients"]}
+# Catalog.guessCategory – read the patterns straight from the Kotlin source so both stay identical
+_kt = open(ROOT + "/app/src/main/java/de/schnubbirunkel/barkeep/data/Catalog.kt").read()
+_block = _kt[_kt.index("private val guesses"):_kt.index(".map { (c, p) -> c to Regex(p) }")]
+GUESSES = [(c, re.compile(json.loads('"' + p + '"').replace("(?! lemon)", "(?! lemon)"))) for c, p in re.findall(r'"(\w+)" to "((?:[^"\\]|\\.)*)"', _block)]
+STRICT = {"liqueur", "syrup", "juice", "bitters"}
+
+
+def guess(name):
+    n = norm(name)
+    for c, rx in GUESSES:
+        if rx.search(n): return c
+    return "other"
+
+
+def fits(key, g): return g not in STRICT or cat_of.get(key) == g
+
+
+def resolve_text(raw):
     n = spelling(norm(raw))
     if n in aliases: return aliases[n]
     c = re.sub(r"\s+", " ", re.sub(r"[^a-z0-9 &'.-]", " ", noise.sub(" ", re.sub(r"\(.*?\)", " ", n)))).strip()
     if c in aliases: return aliases[c]
     if c.endswith("s") and c[:-1] in aliases: return aliases[c[:-1]]
     if c.endswith("es") and c[:-2] in aliases: return aliases[c[:-2]]
+    g = guess(c)
     for a, k in by_suffix:
-        if c.endswith(" " + a) or c.startswith(a + " "): return k
+        if c.endswith(" " + a) or (c.startswith(a + " ") and fits(k, g)): return k
+    padded = " " + c + " "
+    for a, k in by_suffix:
+        if len(a) >= 5 and (" " + a + " ") in padded and fits(k, g): return k
+    return None
+
+
+def resolve(raw):
+    r = resolve_text(raw)
+    if r: return r
+    for m in re.findall(r"\((.*?)\)", raw):
+        r = resolve_text(m)
+        if r: return r
     return None
 
 

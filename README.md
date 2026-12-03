@@ -12,13 +12,14 @@
 
 ## Funktionen
 
-- **Meine Bar** – Flaschen per **Barcode-Scanner** (EAN/UPC, Produktdaten von Open Food Facts), per Suche oder per KI-Foto erfassen, mit Füllstand. Dazu frische Zutaten zum Abhaken. Zutaten lassen sich in andere Kategorien verschieben, Flaschen einer anderen Zutat zuordnen.
+- **Meine Bar** – Flaschen per **Barcode-Scanner** (EAN/UPC, Produktdaten von Open Food Facts), per Suche oder per KI-Foto erfassen, mit Füllstand. Dazu frische Zutaten zum Abhaken. Zutaten lassen sich in andere Kategorien verschieben, Flaschen einer anderen Zutat zuordnen. Jede Zutat, die in einem Rezept vorkommt, lässt sich hinzufügen.
 - **Was kann ich mixen?** – sofort mixbar, eine/zwei Zutaten fehlen, mit Ersatz-Zutat möglich, plus „Lohnt sich zu kaufen“: welche Flasche die meisten neuen Drinks freischaltet.
 - **Rezepte** – eigene zweisprachige Sammlung (DE/EN) aus Klassikern, Modern Classics, Tiki, Spritz, Mocktails, Bowlen, Punsch, Smoothies und Shots. Optional zuschaltbar:
   - **TheCocktailDB** komplett offline (~600 Rezepte mit Fotos)
   - **Community-Sammlung** (~7.000 Rezepte, nur für den privaten Gebrauch – siehe unten)
 - **KI-Fotoerkennung** mit eigenem API-Schlüssel (Google Gemini, Claude oder OpenAI): Cocktail fotografieren → Name, Geschichte, Rezept; Zutaten fotografieren → ab in die Bar.
 - **Einsteiger & Profis** – Schritt-für-Schritt-Modus, Technik-Tipps, ml/cl/oz-Umrechnung, Skalierung nach Portionen oder Zielmenge (Batching), Ersatz-Zutaten mit Geschmackshinweis.
+- **Bewerten & ausblenden** – Sterne-Bewertungen sortieren die Mixbar, ungeliebte Drinks lassen sich aus Vorschlägen ausblenden.
 - **Eigene Rezepte** – neu anlegen oder bestehende anpassen. **Eigene Bilder** für jeden Cocktail (Kamera, Galerie oder Bildlink).
 - **Favoriten in Ordnern**, **Einkaufsliste** (teilen, „gekauft → in meine Bar“), **Zufalls-Drink**, **Drink des Tages**, **Saisonales**, **ähnliche Drinks**, **Food-Pairing**.
 - Deutsch & Englisch, Sprache in der App umschaltbar. Keine Werbung, kein Konto, keine Tracker.

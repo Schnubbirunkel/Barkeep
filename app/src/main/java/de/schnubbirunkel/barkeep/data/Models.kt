@@ -76,6 +76,8 @@ data class Bottle(
 @Serializable
 data class Settings(
     val unitSystem: String = "ml", // ml, cl, oz
+    /** Mixbar order: 0 = best rated first, 1 = A–Z. */
+    val makeSort: Int = 0,
     val useOnline: Boolean = true,
     val cocktailDbKey: String = "1",
     val aiProvider: String = "gemini", // gemini, anthropic, openai
@@ -119,6 +121,10 @@ data class UserData(
     val cutoutNames: List<String> = emptyList(),
     /** Background-removed pictures: "ing:<key>" / "bottle:<id>" -> file URI, "" = nothing suitable found. */
     val cutouts: Map<String, String> = emptyMap(),
+    /** Recipes the user does not want suggested (Mixbar, Discover). */
+    val hidden: Set<String> = emptySet(),
+    /** Recipe id -> own rating 1..5 (sorts the Mixbar). */
+    val ratings: Map<String, Int> = emptyMap(),
     /** Ingredient id -> category chosen by the user (overrides the catalog, e.g. for own ingredients). */
     val categories: Map<String, String> = emptyMap(),
     /** Own pictures for recipes: recipe id -> image URI (own photo / web link), "" = glass drawing. */

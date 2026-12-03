@@ -121,7 +121,7 @@ class AppViewModel @JvmOverloads constructor(
         list.forEach { r ->
             r.ingredients.forEach { ing ->
                 val id = catalog.idOf(ing)
-                if (id.startsWith("x:") && id.length > 3) {
+                if (id.startsWith("x:") && id.length > 3 && !id.startsWith("x:*")) {
                     counts[id] = (counts[id] ?: 0) + 1
                     names.getOrPut(id) { (ing.name ?: id.removePrefix("x:")).trim().replaceFirstChar { it.uppercase() } }
                 }
@@ -231,12 +231,13 @@ class AppViewModel @JvmOverloads constructor(
     }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.Lazily, null)
 
     // ---------- heavy lists for Discover / Mixbar (background) ----------
-    val forYou: StateFlow<List<Recipe>> = combine(allRecipes, user.map { it.folders }.distinctUntilChanged()) { all, folders ->
+    val forYou: StateFlow<List<Recipe>> = combine(allRecipes, user.map { it.folders }.distinctUntilChanged(), user.map { it.hidden }.distinctUntilChanged()) { all, folders, hidden ->
         val favs = folders.values.flatten().distinct().mapNotNull { id -> all.firstOrNull { it.id == id } ?: rawRecipe(id) }
-        de.schnubbirunkel.barkeep.data.Finder.forYou(favs, all, catalog)
+        de.schnubbirunkel.barkeep.data.Finder.forYou(favs, all.filter { it.id !in hidden }, catalog)
     }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
-    val becauseOf: StateFlow<List<Pair<Recipe, List<Recipe>>>> = combine(allRecipes, user.map { it.folders }.distinctUntilChanged()) { all, folders ->
+    val becauseOf: StateFlow<List<Pair<Recipe, List<Recipe>>>> = combine(allRecipes, user.map { it.folders }.distinctUntilChanged(), user.map { it.hidden }.distinctUntilChanged()) { allR, folders, hidden ->
+        val all = allR.filter { it.id !in hidden }
         val ids = folders.values.flatten().distinct()
         val favs = ids.mapNotNull { id -> all.firstOrNull { it.id == id } ?: rawRecipe(id) }
         favs.shuffled(kotlin.random.Random(java.time.LocalDate.now().toEpochDay())).take(2)
@@ -245,8 +246,8 @@ class AppViewModel @JvmOverloads constructor(
     }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     val matches: StateFlow<List<de.schnubbirunkel.barkeep.data.MatchResult>?> =
-        combine(allRecipes, user.map { it.available }.distinctUntilChanged()) { all, inv ->
-            de.schnubbirunkel.barkeep.data.Matcher.all(all, inv, catalog)
+        combine(allRecipes, user.map { it.available }.distinctUntilChanged(), user.map { it.hidden }.distinctUntilChanged()) { all, inv, hidden ->
+            de.schnubbirunkel.barkeep.data.Matcher.all(if (hidden.isEmpty()) all else all.filter { it.id !in hidden }, inv, catalog)
         }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.Lazily, null)
 
     // ---------- online search ----------
@@ -368,6 +369,14 @@ class AppViewModel @JvmOverloads constructor(
         if (n.isEmpty() || n in it.folders || old == UserData.DEFAULT_FOLDER) it
         else it.copy(folders = it.folders.entries.associate { (k, v) -> (if (k == old) n else k) to v })
     }
+
+    // ---------- ratings & hidden drinks ----------
+    /** 1..5 stars; 0 removes the rating. */
+    fun rate(id: String, stars: Int) = store.update { u ->
+        u.copy(ratings = if (stars <= 0) u.ratings - id else u.ratings + (id to stars.coerceIn(1, 5)))
+    }
+
+    fun setHidden(id: String, hide: Boolean) = store.update { u -> u.copy(hidden = if (hide) u.hidden + id else u.hidden - id) }
 
     // ---------- own recipe pictures ----------
     private fun replaceRecipeImage(id: String, value: String?) {
@@ -643,5 +652,9 @@ class AppViewModel @JvmOverloads constructor(
         // 1.12: community recipes now use the real ingredient column – refresh an older download once.
         val st = user.value.settings
         if (autoDownload && SourceIds.COMMUNITY in st.sources && st.communityFormat < 2) downloadSource(SourceIds.COMMUNITY, quiet = true)
+        // own ingredients the catalog has learned meanwhile ("x:italicus" -> bergamot liqueur) keep counting
+        if (user.value.inventory.any { it.startsWith("x:") && catalog.resolve(it.removePrefix("x:")) != null }) store.update { u ->
+            u.copy(inventory = u.inventory.map { id -> if (id.startsWith("x:")) catalog.resolve(id.removePrefix("x:")) ?: id else id }.toSet())
+        }
     }
 }

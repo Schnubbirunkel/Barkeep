@@ -2,6 +2,11 @@
 
 package de.schnubbirunkel.barkeep.ui.screens
 
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.VisibilityOff
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material3.OutlinedButton
+import de.schnubbirunkel.barkeep.data.Recipe
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.background
@@ -577,7 +582,31 @@ private fun MakeTab(vm: AppViewModel, nav: NavController) {
             .entries.sortedByDescending { it.value }.take(8)
     }
     if (inv.isEmpty()) { EmptyHint(stringResource(R.string.bar_empty)); return }
+    val snackbar = LocalSnackbar.current
+    val scope = rememberCoroutineScope()
+    var menuFor by remember { mutableStateOf<Recipe?>(null) }
+    var showHidden by remember { mutableStateOf(false) }
+    val sort = user.settings.makeSort
+    val ratings = user.ratings
+    val order: (List<MatchResult>) -> List<MatchResult> = { l ->
+        if (sort == 1) l.sortedBy { it.recipe.displayName(lang).lowercase() } else l.sortedByDescending { ratings[it.recipe.id] ?: 0 }
+    }
+    val hiddenMsg = stringResource(R.string.recipe_hidden, menuFor?.displayName(lang) ?: "")
+    val undoLabel = stringResource(R.string.undo)
+    val onMenu: (Recipe) -> Unit = { menuFor = it }
     LazyColumn(contentPadding = PaddingValues(bottom = 24.dp + de.schnubbirunkel.barkeep.ui.LocalBottomBarSpace.current)) {
+        item(key = "sortbar") {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                FilterChip(sort == 0, { vm.updateSettings { it.copy(makeSort = 0) } }, { Text(stringResource(R.string.sort_rating)) },
+                    leadingIcon = { Icon(Icons.Filled.Star, null, Modifier.size(16.dp)) })
+                FilterChip(sort == 1, { vm.updateSettings { it.copy(makeSort = 1) } }, { Text(stringResource(R.string.sort_az)) })
+                Spacer(Modifier.weight(1f))
+                if (user.hidden.isNotEmpty()) TextButton(onClick = { showHidden = true }) {
+                    Icon(Icons.Filled.VisibilityOff, null, Modifier.size(16.dp)); Spacer(Modifier.width(4.dp))
+                    Text(stringResource(R.string.hidden_count, user.hidden.size))
+                }
+            }
+        }
         if (bestBuys.isNotEmpty()) item {
             SectionTitle(stringResource(R.string.best_buy))
             LazyRow(contentPadding = PaddingValues(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -592,10 +621,57 @@ private fun MakeTab(vm: AppViewModel, nav: NavController) {
                 }
             }
         }
-        section(R.string.make_now, ready, vm, nav, lang, null)
-        section(R.string.make_with_swaps, swaps, vm, nav, lang, MaterialTheme_primary)
-        section(R.string.make_one_missing, one, vm, nav, lang, MaterialTheme_tertiary)
-        section(R.string.make_two_missing, two, vm, nav, lang, MaterialTheme_tertiary)
+        section(R.string.make_now, order(ready), vm, nav, lang, null, ratings, onMenu)
+        section(R.string.make_with_swaps, order(swaps), vm, nav, lang, MaterialTheme_primary, ratings, onMenu)
+        section(R.string.make_one_missing, order(one), vm, nav, lang, MaterialTheme_tertiary, ratings, onMenu)
+        section(R.string.make_two_missing, order(two), vm, nav, lang, MaterialTheme_tertiary, ratings, onMenu)
+    }
+
+    menuFor?.let { r ->
+        AlertDialog(
+            onDismissRequest = { menuFor = null },
+            title = { Text(r.displayName(lang)) },
+            text = {
+                Column {
+                    Text(stringResource(R.string.rating), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                    de.schnubbirunkel.barkeep.ui.StarRating(ratings[r.id] ?: 0, { vm.rate(r.id, it) })
+                    Spacer(Modifier.height(8.dp))
+                    OutlinedButton(onClick = {
+                        vm.setHidden(r.id, true); menuFor = null
+                        scope.launch {
+                            if (snackbar.showSnackbar(hiddenMsg, undoLabel, duration = androidx.compose.material3.SnackbarDuration.Short) == androidx.compose.material3.SnackbarResult.ActionPerformed)
+                                vm.setHidden(r.id, false)
+                        }
+                    }, modifier = Modifier.fillMaxWidth()) {
+                        Icon(Icons.Filled.VisibilityOff, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.hide_recipe))
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { menuFor = null }) { Text(stringResource(R.string.close)) } },
+        )
+    }
+    if (showHidden) {
+        val hidden = remember(user.hidden, all) { user.hidden.mapNotNull { id -> all.firstOrNull { it.id == id } ?: vm.recipe(id) }.sortedBy { it.displayName(lang) } }
+        AlertDialog(
+            onDismissRequest = { showHidden = false },
+            title = { Text(stringResource(R.string.hidden_title)) },
+            text = {
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    Text(stringResource(R.string.hidden_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Spacer(Modifier.height(8.dp))
+                    if (hidden.isEmpty()) Text(stringResource(R.string.hidden_none))
+                    hidden.forEach { r ->
+                        Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                            de.schnubbirunkel.barkeep.ui.DrinkArt(r, Modifier.size(40.dp), corner = 10.dp)
+                            Spacer(Modifier.width(10.dp))
+                            Text(r.displayName(lang), modifier = Modifier.weight(1f), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                            TextButton(onClick = { vm.setHidden(r.id, false) }) { Text(stringResource(R.string.unhide_recipe)) }
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { showHidden = false }) { Text(stringResource(R.string.close)) } },
+        )
     }
 }
 
@@ -604,17 +680,23 @@ private const val MaterialTheme_tertiary = 2
 
 private fun androidx.compose.foundation.lazy.LazyListScope.section(
     title: Int, list: List<MatchResult>, vm: AppViewModel, nav: NavController, lang: String, badgeStyle: Int?,
+    ratings: Map<String, Int>, onMenu: (Recipe) -> Unit,
 ) {
     if (list.isEmpty()) return
     item(key = "s$title") { SectionTitle(stringResource(title, list.size)) }
     items(list.take(150), key = { "$title-" + it.recipe.id }) { m ->
-        RecipeRow(m.recipe, vm.catalog, lang, { nav.navigate(Routes.recipe(m.recipe.id)) }, Modifier.animateItem(), "make$title") {
-            if (badgeStyle != null) {
-                val text = if (badgeStyle == MaterialTheme_primary) m.swaps.values.joinToString { vm.catalog.name(it, lang) }
-                else m.missing.joinToString { vm.catalog.name(it, lang) }
-                Pill(text, if (badgeStyle == MaterialTheme_primary) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.tertiaryContainer,
-                    if (badgeStyle == MaterialTheme_primary) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onTertiaryContainer,
-                    Modifier.width(110.dp))
+        RecipeRow(m.recipe, vm.catalog, lang, { nav.navigate(Routes.recipe(m.recipe.id)) }, Modifier.animateItem(), "make$title", rating = ratings[m.recipe.id] ?: 0) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (badgeStyle != null) {
+                    val text = if (badgeStyle == MaterialTheme_primary) m.swaps.values.joinToString { vm.catalog.name(it, lang) }
+                    else m.missing.joinToString { vm.catalog.name(it, lang) }
+                    Pill(text, if (badgeStyle == MaterialTheme_primary) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.tertiaryContainer,
+                        if (badgeStyle == MaterialTheme_primary) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onTertiaryContainer,
+                        Modifier.width(100.dp))
+                }
+                IconButton(onClick = { onMenu(m.recipe) }, modifier = Modifier.size(36.dp)) {
+                    Icon(Icons.Filled.MoreVert, stringResource(R.string.rate_or_hide), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
             }
         }
     }
