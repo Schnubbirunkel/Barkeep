@@ -1,0 +1,199 @@
+### TheCocktailDB: 346 distinct names, 1730 uses, unresolved 22 names / 30 uses
+3	Wine
+3	Kool-Aid
+2	Surge
+2	Fruit punch
+2	Fruit
+2	Sherbet
+2	Schweppes Russchian
+2	Zima
+1	Caramel coloring
+1	Almond flavoring
+1	Rose
+1	Fruit juice
+1	Carbonated soft drink
+1	Jello
+1	Kiwi liqueur
+1	Asafoetida
+1	Cumin seed
+1	Pina colada mix
+1	Daiquiri mix
+1	Oreo cookie
+0	Angelica root
+0	Berries
+
+### Community: 1748 distinct names, 31908 uses, unresolved 174 names / 604 uses
+183	*Special ingredient #1 (see above)
+93	Campari Bitter liqueur
+23	Cinnamon schnapps & Goldwasser liqueurs
+23	Pear & cognac liqueur
+23	*Special ingredient #2 (see above)
+18	Mango purée
+13	Passion fruit puree
+12	Luxardo Bitter Bianco liqueur
+12	Fernet Branca digestive bitter liqueur
+5	Green tea liqueur
+5	Pear purée
+5	Ginger juice
+5	Peach 'schnapps' liqueur
+4	Ginger cordial (non-alcoholic)
+4	Kirsch liqueur
+4	Bigallet Thym
+4	*Special ingredient #3 (see above)
+2	Lime & lemongrass cordial
+2	Yellow bell pepper juice
+2	Ginger & lemongrass cordial
+2	Mincemeat
+2	Kiwi fruit puree
+2	Muyu Chinotto Nero liqueur
+2	Kumquat liqueur
+2	The Bitter Truth Golden Falernum Liqueur
+2	Orange & lemon shrub
+2	Acidic cocktail mixer
+2	Watermelon juice
+1	Oreo cookies
+1	Blackcurrants
+1	Malt extract
+1	Blackthorn berry liqueur
+1	Barolo wine
+1	Red curaçao liqueur
+1	Giffard Mirabelle de Lorraine
+1	Monasterium liqueur
+1	Tokaji Hungarian wine
+1	Fresh red onion
+1	Algarrobo extract (or malt extract from health food shops)
+1	Torres Aqua d'Or aguardiente
+1	Vieille de prune eau-de-vie
+1	Sorrelade
+1	Wiśniówka Polish cherry vodka liqueur
+1	Gooseberry & mint cordial
+1	Sweetcorn (canned)
+1	Bottlegreen Cox's Apple and Plum Cordial
+1	Beef bouillon (cold)
+1	Black strap molasses
+1	Galander Fine mustard liqueur
+1	Erdinger Weisbier
+1	WKD Original Blue
+1	Elderflower pressé
+1	Cumin seeds
+1	Cartron No. 7 liqueur
+1	Homemade paste
+1	Nardini Rosso
+1	Pecan liqueur
+1	Redcurrant jelly
+1	Soave wine
+1	Zoco Pacharan Navarro
+1	Pine liqueur
+1	Izarra Green (Vert) liqueur
+1	Lapsang Souchong tea liqueur
+1	Shiso leaf
+1	L'Esprit De June Liqueur
+1	White chocolate grappa liqueur
+1	Wild Nettle cordial
+1	Pistachio liqueur
+1	Birch sap liqueur
+1	Unaged rye spirit
+1	Sotol
+1	Cranberry & morello cherry puree
+1	Black olives
+1	Popcorn
+1	Oregano leaves
+1	Commandaria Cypriot Wine
+1	Antésite anise
+1	Caraway seeds
+1	Saffron fronds
+1	Novo Fogo Barrel-aged
+1	Artichoke essence
+1	Hazelnut oil
+1	Charcoal powder
+1	*Special ingredient #4 (see above)
+1	Pineapple puree
+1	Apple & cardamom shrub
+1	Pineapple shrub
+1	Raspberry puree
+1	Damson plum preserve
+1	Irn-Bru
+1	Dolin Chamberyzette
+1	Crodino
+1	Strawberry jam/preserve/conserve (heaped)
+1	Dijon Mustard
+1	Combier Elixir
+1	Giffard Abricot du Roussillon liqueur
+1	Blanche armagnac
+1	Chamomile liqueur
+1	Pumpkin puree
+1	Roasted coconut cordial
+1	Ratfia de Marseille
+1	Yuzushu liqueur
+1	Americano rosso/rosa
+1	Muyu Jasmine Verte liqueur
+1	Nectarine purée
+1	Roasted buckwheat cordial
+1	Centerba 72 Toro liqueur
+1	Coffee Schnapps liqueur
+1	The Lakes Espresso Vodka Liqueur
+1	Watermelon purée
+1	Tempus Fugit Gran Classico Bitter liqueur
+1	Licor Beirão
+1	De Kuyper Crème de café Liqueur
+1	Campfire Gin Cask Aged
+1	Bols Peppermint White
+1	Bacon seasoning
+1	Träkál
+1	Bitter Araucano / Bitter Brusco
+1	Moët & Chandon Brut Impérial
+1	Bergamot juice
+1	Chinotto
+1	H. Theoria Procrastination Liqueur
+1	Bols Green Tea liqueur
+1	Glayva liqueur
+1	Edmond Briottet Liqueur de Violette
+1	Yuzu liqueur
+1	Cardenal Mendoza
+1	Is Cogas Mirto Liquore di Sardegna
+1	Pumpkin pie spice
+1	Ocean Spray Classic Cranberry Drink
+1	Thyme liqueur
+1	Clear Creek Eau de Vie of Douglas Fir
+1	Get 27
+1	Giffard Ginger of the Indies Liqueur
+1	Paprika powder
+1	The Lakes Salted Caramel Vodka Liqueur
+1	Banana juice drink
+1	Prairie Organic Gin 2013
+1	Gingerbread liqueur
+1	Kendal Mint Cake Liqueur
+1	Old Forester Signature
+1	Green food colour gel
+1	Capri Sun Multivitamin
+1	Strawberry jam/preserve/conserve
+1	Seedlip Garden 108
+1	Tempus Fugit Crème de Noyaux Liqueur
+1	Trikini mix
+1	Curry leaf (optional)
+1	Bitter bianco liqueur
+1	Paratudo bitter liqueur
+1	Bergamot cordial
+1	The Bitter Truth Wood Drops and Dashes
+1	Jeppson's Malort
+1	Zirbenz Stone Pine Liqueur of the Alps
+1	Arette Classic Blanco
+1	Cocktail foamer
+1	Carpano Classico
+1	Chá mate
+1	Patron XO Cafe Liqueur
+1	Trader Vic's Macadamia Nut Liqueur
+1	Hesperidina
+1	Sūpāsawā sour cocktail mixer
+1	Briottet Fraise de Bois liqueur
+1	Rangpur/citrus limonia/limão-capeta/limão-cravo fruit
+1	Dirty Sue Premium Olive Juice
+1	Lustau Vermut Rojo
+1	Martini Fiero
+1	Φι Fatourada Liqueur
+1	Nardini Acqua de Cedro Liqueur
+1	Malfy Gin Rosa
+1	Passion fruit and yuzu cordial (acid adjusted)
+1	Galliano L'Aperitivo bitter liqueur
+1	Guaaja Tiquira
+1	Kawakawa leaves
