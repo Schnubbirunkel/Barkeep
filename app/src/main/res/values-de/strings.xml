@@ -187,9 +187,12 @@
     <string name="bar_view_list">Listenansicht</string>
     <string name="product_which">Welches Produkt genau?</string>
     <string name="product_type_hint">Name oder Marke eingeben, um Produktbilder zu sehen.</string>
-    <string name="product_searching">Suche Produktbilder…</string>
-    <string name="product_none">Keine Produktbilder gefunden – es wird das Zutatenbild verwendet.</string>
-    <string name="product_failed">Produktsuche gerade nicht erreichbar.</string>
+    <string name="product_searching">Suche Flaschenfotos…</string>
+    <string name="product_none">Keine passenden Fotos. Tipp: Marke ausschreiben (z. B. „Jack Daniel\'s“) oder eigenes Foto machen.</string>
+    <string name="product_failed">Bildersuche nicht erreichbar – Verbindung prüfen.</string>
+    <string name="retry">Erneut versuchen</string>
+    <string name="product_sources">Fotos: %1$s</string>
+    <string name="product_own_photo">Eigenes Foto</string>
     <string name="product_no_cutout">Kein passender Freisteller – es wird das gezeichnete Bild verwendet.</string>
     <string name="product_show_photos">Stattdessen Produktfotos zeigen</string>
     <string name="product_hide_photos">Produktfotos ausblenden</string>

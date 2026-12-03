@@ -12,7 +12,7 @@
 
 ## Funktionen
 
-- **Meine Bar** – Flaschen per **Barcode-Scanner** (EAN/UPC, Produktdaten von Open Food Facts), per Suche oder per KI-Foto erfassen, mit Füllstand. Dazu frische Zutaten zum Abhaken. Zutaten lassen sich in andere Kategorien verschieben, Flaschen einer anderen Zutat zuordnen. Jede Zutat, die in einem Rezept vorkommt, lässt sich hinzufügen.
+- **Meine Bar** – Flaschen per **Barcode-Scanner** (EAN/UPC, Produktdaten von Open Food Facts), per Suche oder per KI-Foto erfassen, mit Füllstand. Dazu frische Zutaten zum Abhaken. Zutaten lassen sich in andere Kategorien verschieben, Flaschen einer anderen Zutat zuordnen. Jede Zutat, die in einem Rezept vorkommt, lässt sich hinzufügen. Flaschenbilder über Wikimedia Commons oder eigenes Foto.
 - **Was kann ich mixen?** – sofort mixbar, eine/zwei Zutaten fehlen, mit Ersatz-Zutat möglich, plus „Lohnt sich zu kaufen“: welche Flasche die meisten neuen Drinks freischaltet.
 - **Rezepte** – eigene zweisprachige Sammlung (DE/EN) aus Klassikern, Modern Classics, Tiki, Spritz, Mocktails, Bowlen, Punsch, Smoothies und Shots. Optional zuschaltbar:
   - **TheCocktailDB** komplett offline (~600 Rezepte mit Fotos)
@@ -47,6 +47,7 @@ als Datei), der Barcode-Scanner nutzt die Kamera direkt im Browser.
 | Barkeep-Sammlung (`tools/`) | eigene Rezepte DE/EN | eigene Texte, CC0 |
 | [TheCocktailDB](https://www.thecocktaildb.com) | Online-Suche, Offline-Download | Testschlüssel „1“; eigener Schlüssel für Unterstützer |
 | [Open Food Facts](https://world.openfoodfacts.org) | Barcode-Produktdaten | ODbL |
+| [Wikimedia Commons](https://commons.wikimedia.org) | Flaschenfotos in der Bildersuche (nur verlinkt, Lizenz je Bild, meist CC BY/CC BY-SA) | je Datei |
 | Hugging Face `erwanlc/cocktails_recipe_no_brand` | Community-Sammlung | **unklare Lizenz** – wird nicht mitgeliefert, sondern erst nach Aktivierung direkt aufs Gerät geladen; nur privater Gebrauch |
 
 Schriften: [Plus Jakarta Sans](https://fonts.google.com/specimen/Plus+Jakarta+Sans) & [Inter](https://rsms.me/inter/) (SIL Open Font License).

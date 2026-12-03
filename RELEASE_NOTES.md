@@ -1,13 +1,14 @@
-## Barkeep 1.15 – Bewerten, Ausblenden und alle Zutaten aus Rezepten
+## Barkeep 1.16 – Neue Bildersuche für Flaschen
 
 **Deutsch**
-- **Bewertungen:** Gib Drinks 1–5 Sterne, auf der Rezeptseite oder in der Mixbar über das ⋮-Menü. Die Mixbar sortiert nach „Beste Bewertung“ (oder A–Z), die Sterne stehen neben dem Namen.
-- **Nicht mehr vorschlagen:** Drinks, die du nicht magst, lassen sich ausblenden. Sie verschwinden aus Mixbar und Vorschlägen; „Ausgeblendet (n)“ in der Mixbar holt sie zurück. Die Suche findet sie weiterhin.
-- **Alle Zutaten aus Rezepten hinzufügbar:** Unter „Zutaten hinzufügen“ erscheinen jetzt auch Zutaten, die nur in TheCocktailDB- oder Community-Rezepten vorkommen, automatisch in einer passenden Kategorie.
-- **Katalog abgeglichen:** Alle Rezeptquellen wurden mit dem Zutatenkatalog verglichen. 61 neue Zutaten (u. a. Amaro, Italicus, Mastiha, Kümmel, Byrrh/Quinquina, Ingwerwein, Chili-Likör, Umeshu, Verjus, Mandarinensaft, Kräutertee) und rund 280 neue Schreibweisen und Marken. Namen wie „Dutch Cacao white crème de cacao“ oder „Giffard Framboise de Ronce (raspberry liqueur)“ werden jetzt richtig erkannt. In der Community-Sammlung stieg die Zuordnung von 90 % auf rund 98 %.
+- **Neue Quelle:** Die manuelle Bildersuche („Welches Produkt genau?“) nutzt jetzt **Wikimedia Commons** statt der allgemeinen Lebensmittelsuche von Open Food Facts. Dort gibt es echte Fotos der Flaschen bekannter Marken, die Suche dauert meist unter einer Sekunde, und es gibt keine „später versuchen“-Sperre mehr.
+- **Passende Treffer:** Die Suche kennt die Art der Zutat (z. B. „Jack“ + Whiskey) und zeigt nur Fotos, deren Titel alle eingegebenen Wörter enthält. Wagenheber, Kekse, Plakate und Gebäude werden aussortiert. Findet sie zu wenig, versucht sie es mit kürzeren Namen („Havana Club 7“ → „Havana Club“).
+- Open Food Facts bleibt nur als zweite Quelle, beschränkt auf die exakte Marke und alkoholische Getränke.
+- Die Fotos erscheinen automatisch beim Tippen, ein Umschalten ist nicht mehr nötig. Bei Verbindungsproblemen gibt es „Erneut versuchen“.
+- **Eigenes Foto:** Direkt in der Bildauswahl kannst du die Flasche fotografieren oder ein Bild aus der Galerie nehmen. Es wird wie alle Bilder freigestellt.
+- Auch die automatische Bildsuche für Flaschen fragt jetzt zuerst Wikimedia Commons.
 
 **English**
-- **Ratings:** 1–5 stars on the recipe page or via the ⋮ menu in “Can make”, which now sorts by best rating (or A–Z).
-- **Don't suggest anymore:** hide drinks you dislike from “Can make” and suggestions; restore them via “Hidden (n)”.
-- **Every recipe ingredient can be added to your bar**, including ones only used by TheCocktailDB or community recipes, with a guessed category.
-- **Catalog matched against all recipe sources:** 61 new ingredients and ~280 new names/brands; community recipes now match ~98 % of their ingredients.
+- The manual bottle picture search now uses **Wikimedia Commons** (real photos of branded bottles, usually < 1 s, no rate-limit errors) instead of the general Open Food Facts food search.
+- Searches include the kind of drink (“Jack” + whiskey) and only keep photos whose title contains every typed word; Open Food Facts remains a second source limited to the exact brand and alcoholic drinks.
+- Results appear while typing, with “Try again” on connection problems, and you can take or pick your own photo right in the picker.

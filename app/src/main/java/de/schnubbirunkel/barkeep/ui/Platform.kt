@@ -256,7 +256,9 @@ const val SUPPORTS_CUTOUTS = true
 suspend fun createCutout(app: android.app.Application, imageUrl: String, id: String): String? = withContext(Dispatchers.IO) {
     val dir = File(app.filesDir, "cutouts").apply { mkdirs() }
     val out = File(dir, id.replace(Regex("[^a-zA-Z0-9_.-]"), "_") + ".png")
-    val bytes = run {
+    val bytes = if (imageUrl.startsWith("file:")) {
+        File(Uri.parse(imageUrl).path ?: return@withContext null).takeIf { it.exists() }?.readBytes()
+    } else run {
         val c = (java.net.URL(imageUrl).openConnection() as java.net.HttpURLConnection).apply {
             connectTimeout = 15000; readTimeout = 20000; instanceFollowRedirects = true
             setRequestProperty("User-Agent", "Barkeep-Android - https://github.com/Schnubbirunkel/Barkeep")

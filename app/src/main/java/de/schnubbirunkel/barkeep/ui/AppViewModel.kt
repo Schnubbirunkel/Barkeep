@@ -549,6 +549,9 @@ class AppViewModel @JvmOverloads constructor(
         .flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.Eagerly, de.schnubbirunkel.barkeep.data.ProductImages(user.value.cutoutNames, catalog))
 
+    /** Own photo for a bottle (camera/gallery), stored on the device. */
+    suspend fun saveBottlePhoto(photo: Photo): String? = runCatching { saveRecipePhoto(app, photo, "bottle_" + nowMillis()) }.getOrNull()
+
     suspend fun searchProducts(query: String): List<de.schnubbirunkel.barkeep.data.ProductInfo> = barcodeLookup.search(query)
 
     init {
@@ -623,6 +626,11 @@ class AppViewModel @JvmOverloads constructor(
             if (images.value.forBrand(b.brand, b.name, b.ingredientId) != null) return null
             val brandWords = tokens(b.brand.ifBlank { b.name })
             if (brandWords.isEmpty()) return null
+            // Wikimedia Commons first: fast, no tight limit, real bottle photos of brands (single bottles only)
+            val q = listOf(b.brand, b.name).filter { it.isNotBlank() }.distinct().joinToString(" ")
+            val commons = runCatching { de.schnubbirunkel.barkeep.data.BottlePictures.searchCommons(q, de.schnubbirunkel.barkeep.data.BottlePictures.kindFor(catalog, b.ingredientId)) }
+                .getOrDefault(emptyList()).filter { h -> !Regex("(?i)bottles|collection|\\d+ ?[x×]|miniatur|shot").containsMatchIn(h.label) }
+            cutFrom(commons.map { it.url }, id)?.let { return it }
             val found = throttledProductSearch(listOf(b.brand, b.name).filter { it.isNotBlank() }.distinct().joinToString(" "))
             // only the right brand AND the right kind of drink – never just the first hit
             val good = found.filter { p ->

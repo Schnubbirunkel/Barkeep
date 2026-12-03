@@ -187,9 +187,12 @@
     <string name="bar_view_list">List view</string>
     <string name="product_which">Which product exactly?</string>
     <string name="product_type_hint">Type name or brand to see product pictures.</string>
-    <string name="product_searching">Searching product pictures…</string>
-    <string name="product_none">No product pictures found – the ingredient picture is used.</string>
-    <string name="product_failed">Product search unavailable right now.</string>
+    <string name="product_searching">Searching bottle photos…</string>
+    <string name="product_none">No matching photos. Tip: write out the brand (e.g. “Jack Daniel\'s”) or take your own photo.</string>
+    <string name="product_failed">Picture search not reachable – check the connection.</string>
+    <string name="retry">Try again</string>
+    <string name="product_sources">Photos: %1$s</string>
+    <string name="product_own_photo">Own photo</string>
     <string name="product_no_cutout">No matching cut-out – the drawn picture is used.</string>
     <string name="product_show_photos">Show product photos instead</string>
     <string name="product_hide_photos">Hide product photos</string>
