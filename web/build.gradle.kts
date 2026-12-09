@@ -27,6 +27,7 @@ val androidOnly = listOf(
     "de/schnubbirunkel/barkeep/data/Http.kt",
     "de/schnubbirunkel/barkeep/data/Stores.kt",
     "de/schnubbirunkel/barkeep/data/Sources.kt",
+    "de/schnubbirunkel/barkeep/data/CloudSync.kt",
     "de/schnubbirunkel/barkeep/ui/Platform.kt",
 )
 

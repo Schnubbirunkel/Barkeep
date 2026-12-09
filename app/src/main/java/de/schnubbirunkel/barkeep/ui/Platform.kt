@@ -245,6 +245,9 @@ fun rememberOpenUrl(): (String) -> Unit {
 }
 
 // ------------------------------------------------------------------ product picture cut-outs
+/** Android syncs the data between devices through the user's Google Drive (hidden app folder). */
+const val SUPPORTS_CLOUD_SYNC = true
+
 /** Android removes picture backgrounds on the device (ML Kit subject segmentation). */
 const val SUPPORTS_CUTOUTS = true
 

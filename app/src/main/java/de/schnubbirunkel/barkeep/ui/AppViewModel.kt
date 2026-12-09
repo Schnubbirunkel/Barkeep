@@ -75,6 +75,8 @@ class AppViewModel @JvmOverloads constructor(
     val catalog: Catalog = local.catalog
     private val store = UserStore(app, storeFile)
     val user: StateFlow<UserData> = store.state
+    /** Optional sync through the user's Google Drive (Android only). */
+    val cloud = de.schnubbirunkel.barkeep.data.CloudSync(app, store, "$storeFile.sync")
     private val cdb = CocktailDb { user.value.settings.cocktailDbKey }
 
     /** Online recipes seen in this session (search results, lookups). */

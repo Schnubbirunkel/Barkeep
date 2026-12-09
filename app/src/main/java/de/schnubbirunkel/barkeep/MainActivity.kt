@@ -57,4 +57,16 @@ class MainActivity : AppCompatActivity() {
             }
         }
     }
+
+    private val vm: AppViewModel get() = androidx.lifecycle.ViewModelProvider(this)[AppViewModel::class.java]
+
+    override fun onStart() {
+        super.onStart()
+        vm.cloud.onForeground()
+    }
+
+    override fun onStop() {
+        vm.cloud.onBackground()
+        super.onStop()
+    }
 }

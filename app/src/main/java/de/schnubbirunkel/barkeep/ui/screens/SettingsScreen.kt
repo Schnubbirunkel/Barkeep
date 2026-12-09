@@ -143,6 +143,7 @@ fun SettingsScreen(vm: AppViewModel, nav: NavController) {
                     Text(stringResource(R.string.pictures_reset))
                 }
             }
+            if (de.schnubbirunkel.barkeep.ui.SUPPORTS_CLOUD_SYNC) CloudSyncSection(vm)
             SectionTitle(stringResource(R.string.settings_data))
             TextButton(onClick = {
                 exportData(vm.exportData())
@@ -221,4 +222,43 @@ private fun Field(label: String, value: String, hint: String?, secret: Boolean =
         singleLine = true, visualTransformation = if (secret) PasswordVisualTransformation() else androidx.compose.ui.text.input.VisualTransformation.None,
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
     )
+}
+
+@Composable
+private fun CloudSyncSection(vm: AppViewModel) {
+    val cloud by vm.cloud.state.collectAsState()
+    val signIn = de.schnubbirunkel.barkeep.data.rememberCloudSignIn(vm.cloud)
+    SectionTitle(stringResource(R.string.sync_title))
+    Text(stringResource(R.string.sync_info), style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 20.dp))
+    val account = cloud.account
+    if (account == null) {
+        TextButton(onClick = signIn, modifier = Modifier.padding(horizontal = 8.dp)) { Text(stringResource(R.string.sync_connect)) }
+    } else {
+        Spacer(Modifier.height(6.dp))
+        Text(stringResource(R.string.sync_account, account), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(horizontal = 20.dp))
+        val last = when {
+            cloud.syncing -> stringResource(R.string.sync_running)
+            cloud.lastSync == 0L -> stringResource(R.string.sync_last, stringResource(R.string.sync_never))
+            else -> {
+                val min = ((de.schnubbirunkel.barkeep.ui.nowMillis() - cloud.lastSync) / 60_000L).coerceAtLeast(0L).toInt()
+                stringResource(R.string.sync_last, when {
+                    min < 1 -> stringResource(R.string.sync_just_now)
+                    min < 60 -> stringResource(R.string.sync_minutes, min)
+                    min < 48 * 60 -> stringResource(R.string.sync_hours, min / 60)
+                    else -> stringResource(R.string.sync_days, min / (24 * 60))
+                })
+            }
+        }
+        Text(last, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.secondary, modifier = Modifier.padding(horizontal = 20.dp))
+        cloud.error?.let { Text(stringResource(R.string.sync_error, it), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp)) }
+        if (cloud.needsSignIn) {
+            Text(stringResource(R.string.sync_needs_sign_in), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp))
+        }
+        Row(Modifier.padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (cloud.needsSignIn) TextButton(onClick = signIn) { Text(stringResource(R.string.sync_sign_in_again)) }
+            else TextButton(enabled = !cloud.syncing, onClick = { vm.cloud.syncNow() }) { Text(stringResource(R.string.sync_now)) }
+            TextButton(onClick = { vm.cloud.signOut() }) { Text(stringResource(R.string.sync_sign_out)) }
+        }
+    }
 }

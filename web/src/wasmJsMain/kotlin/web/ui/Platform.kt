@@ -130,5 +130,8 @@ fun rememberOpenUrl(): (String) -> Unit = remember { { url: String -> de.schnubb
 /** No on-device background removal in the browser. */
 const val SUPPORTS_CUTOUTS = false
 
+/** The web version keeps its data in the browser (no Google Drive sync). */
+const val SUPPORTS_CLOUD_SYNC = false
+
 @Suppress("UNUSED_PARAMETER")
 suspend fun createCutout(app: android.app.Application, imageUrl: String, id: String): String? = null

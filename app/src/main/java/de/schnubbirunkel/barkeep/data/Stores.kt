@@ -41,8 +41,23 @@ class UserStore(context: Context, fileName: String = "user.json") {
         UserData()
     }
 
+    /** Called after every local change (Google Drive sync marks the data as changed). */
+    @Volatile var onLocalChange: (() -> Unit)? = null
+
     fun update(block: (UserData) -> UserData) {
+        val before = _state.value
         _state.update(block)
+        if (_state.value != before) onLocalChange?.invoke()
+        persist()
+    }
+
+    /** Replaces the data with the version from the cloud without counting it as a local change. */
+    fun replaceFromSync(data: UserData) {
+        _state.value = data
+        persist()
+    }
+
+    private fun persist() {
         val snapshot = _state.value
         scope.launch {
             writeLock.withLock {

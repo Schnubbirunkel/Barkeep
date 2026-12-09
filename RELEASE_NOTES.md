@@ -1,8 +1,13 @@
-## Barkeep 1.17.3 – Flaschenfotos laden zuverlässig
+## Barkeep 1.18.0 – Sync zwischen Handy und Tablet
 
 **Deutsch**
-- **Weiße Bilder in „Welches Produkt genau?“ behoben:** Wikimedia Commons hat viele gleichzeitige Bildanfragen der App mit „überlastet“ (HTTP 503/429) abgewiesen, und nach einem einzigen Wiederholversuch blieb die Kachel einfach weiß. Barkeep lädt jetzt höchstens zwei Bilder gleichzeitig pro Server, wiederholt bei überlasteten Servern bis zu dreimal mit wachsenden Pausen und fragt kleinere Vorschaubilder in einer Standardgröße an, die Wikimedia schneller liefert.
-- Während ein Bild lädt, dreht sich ein Ladekreis statt einer leeren weißen Fläche. Klappt es trotzdem nicht, versucht Barkeep es kurz darauf noch einmal von selbst; danach zeigt die Kachel ein Wiederholen-Symbol zum Antippen.
+- **Neu: Sync über dein Google-Konto.** Unter *Einstellungen → Sync zwischen Geräten* meldest du dich einmal mit deinem Google-Konto an. Danach bleiben Bar, Flaschen, eigene Rezepte, Favoriten, Bewertungen, Einkaufsliste, eigene Fotos und freigestellte Flaschenbilder auf allen Geräten gleich.
+- Die Daten liegen in einem versteckten App-Ordner deines Google Drive. Barkeep sieht dort keine anderen Dateien, es gibt keinen eigenen Server. Dein KI-Schlüssel wird nicht hochgeladen.
+- Synchronisiert wird beim Öffnen der App, kurz nach jeder Änderung und beim Wechsel in den Hintergrund. Wurde auf zwei Geräten gleichzeitig etwas geändert, gewinnt die neuere Änderung.
+- Tipp: Verbinde zuerst das Gerät mit deiner Sammlung. Ein neues, leeres Gerät übernimmt dann die Daten aus dem Konto.
+- Ohne Anmeldung ändert sich nichts, Barkeep funktioniert weiter ganz ohne Konto.
 
 **English**
-- Fixed white tiles in the bottle picture search: Wikimedia rejected bursts of parallel thumbnail requests with HTTP 503/429. Pictures now load at most two at a time per host, retry up to three times with growing pauses (respecting Retry-After), and use a standard 330 px thumbnail size. Tiles show a spinner while loading and a tap-to-retry symbol if a picture still fails.
+- New: optional sync through your Google account (Settings → Sync between devices). Bar, bottles, own recipes, favorites, ratings, shopping list, own photos and picture cut-outs stay the same on phone and tablet.
+- Data is stored in a hidden app folder of your Google Drive (scope drive.appdata); Barkeep cannot see other files and uses no own server. The AI key is not uploaded.
+- Syncs when the app opens, shortly after changes and when it goes to the background. If both devices changed something, the newer change wins.

@@ -78,6 +78,8 @@ dependencies {
     implementation("io.coil-kt.coil3:coil-compose:3.1.0")
     implementation("io.coil-kt.coil3:coil-network-okhttp:3.1.0")
     implementation("com.google.android.gms:play-services-code-scanner:16.1.0")
+    // optional sync through the user's Google Drive (hidden app folder, scope drive.appdata)
+    implementation("com.google.android.gms:play-services-auth:21.3.0")
     // on-device background removal for product pictures
     implementation("com.google.android.gms:play-services-mlkit-subject-segmentation:16.0.0-beta1")
     debugImplementation("androidx.compose.ui:ui-tooling")
